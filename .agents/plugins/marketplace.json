@@ -1,0 +1,20 @@
+{
+  "name": "project-toolkit-skills",
+  "interface": {
+    "displayName": "Project Toolkit"
+  },
+  "plugins": [
+    {
+      "name": "project-toolkit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/project-toolkit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

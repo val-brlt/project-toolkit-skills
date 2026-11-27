@@ -5,8 +5,8 @@ Standard library only. Static checks do not establish design quality, visual
 approval, runtime JavaScript correctness or delivery status.
 
 Usage:
-    python .agents/skills/project-ux/scripts/validate_ux_docs.py docs/docs-project --version v1
-    python .agents/skills/project-ux/scripts/validate_ux_docs.py docs/docs-project
+    python "<skill-dir>/scripts/validate_ux_docs.py" docs/docs-project --version v1
+    python "<skill-dir>/scripts/validate_ux_docs.py" docs/docs-project
 """
 
 from __future__ import annotations

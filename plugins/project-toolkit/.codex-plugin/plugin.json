@@ -1,0 +1,12 @@
+{
+  "name": "project-toolkit",
+  "description": "Scope, design, architect, and plan software projects with reviewable deliverables.",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "onboardingSkill": "./skills/project-init/SKILL.md",
+  "interface": {
+    "displayName": "Project Toolkit",
+    "shortDescription": "Software project workflows from scoping through planning",
+    "category": "Developer Tools"
+  }
+}

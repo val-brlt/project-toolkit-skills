@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit a functional scope; --legacy selects unchanged historical V1/V2 trees.
 
-Usage: python .agents/skills/structure-project/scripts/validate_docs.py DOCS_ROOT
+Usage: python "<skill-dir>/scripts/validate_docs.py" DOCS_ROOT
        [--scope MVP.md | --legacy]
 Read-only, Python stdlib only. Keep project-scoping's shared validator packaged.
 """

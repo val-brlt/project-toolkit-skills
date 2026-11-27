@@ -1,0 +1,142 @@
+name: Project Toolkit distribution
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Approved SemVer to publish from main, without the v prefix
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Set the package directory
+        run: echo "BUNDLE_DIR=$RUNNER_TEMP/project-toolkit-bundle" >> "$GITHUB_ENV"
+      - name: Restore pinned skills and assemble the marketplace
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          lock="$PWD/skills-lock.json"
+          jq -e '.version == 2 and (.skills | length > 0 and all(.[]; .sourceType == "github" and
+            (.commit | test("^[0-9a-f]{40}$")) and (.computedHash | test("^[0-9a-f]{64}$"))))' "$lock"
+          restored="$(mktemp -d)"
+          cp "$lock" "$restored/skills-lock.json"
+          (
+            cd "$restored"
+            npx --yes skills@1.9.1 install --frozen-lockfile --agent codex
+          )
+          cmp "$lock" "$restored/skills-lock.json"
+          mkdir -p "$BUNDLE_DIR/.agents/plugins" "$BUNDLE_DIR/plugins"
+          cp .agents/plugins/marketplace.json "$BUNDLE_DIR/.agents/plugins/"
+          cp -a plugins/project-toolkit "$BUNDLE_DIR/plugins/"
+          package="$BUNDLE_DIR/plugins/project-toolkit"
+          mkdir "$package/skills"
+          for skill in .agents/skills/* "$restored"/.agents/skills/*; do
+            test -f "$skill/SKILL.md"
+            test ! -e "$package/skills/$(basename "$skill")"
+            cp -a "$skill" "$package/skills/"
+          done
+          if [[ -n "$VERSION" ]]; then
+            core='(0|[1-9][0-9]*)'
+            identifier="($core|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+            pattern="^$core\.$core\.$core(-$identifier(\.$identifier)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
+            if [[ ! "$VERSION" =~ $pattern ]]; then
+              echo 'Enter a valid SemVer without the v prefix.' >&2
+              exit 1
+            fi
+            manifest="$package/.codex-plugin/plugin.json"
+            jq --arg version "$VERSION" '.version = $version' "$manifest" > "$manifest.tmp"
+            mv "$manifest.tmp" "$manifest"
+          fi
+      - name: Install twice in the same application project
+        run: |
+          skills="$BUNDLE_DIR/plugins/project-toolkit/skills"
+          project="$(mktemp -d)"
+          cd "$project"
+          git init -q
+          echo '# Existing project conventions' > AGENTS.md
+          for attempt in 1 2; do
+            npx --yes skills@1.9.1 add "$skills" --skill '*' --agent codex --yes
+            diff -qr "$skills" .agents/skills
+            grep -Fx '# Existing project conventions' AGENTS.md
+          done
+          python -B .agents/skills/project-scoping/tests/test_contracts.py
+          python -B .agents/skills/project-planning/tests/test_contract.py
+          python -B .agents/skills/backend-engineering/scripts/test_n1_query_spotter.py
+      - name: Install the same package as a Codex plugin
+        shell: bash
+        run: |
+          codex_fixture="$(mktemp -d)"
+          cd "$(mktemp -d)"
+          CODEX_HOME="$codex_fixture" npx --yes @openai/codex@0.163.0 plugin marketplace add "$BUNDLE_DIR"
+          installed="$(CODEX_HOME="$codex_fixture" npx --yes @openai/codex@0.163.0 \
+            plugin add project-toolkit@project-toolkit-skills --json | jq -er '.installedPath')"
+          diff -qr "$BUNDLE_DIR/plugins/project-toolkit" "$installed"
+          CODEX_HOME="$codex_fixture" npx --yes @openai/codex@0.163.0 debug prompt-input > prompt.json
+          grep -F 'project-toolkit:project-init' prompt.json >/dev/null
+          python -B "$installed/skills/project-scoping/tests/test_contracts.py"
+          python -B "$installed/skills/project-planning/tests/test_contract.py"
+      - name: Archive the tested package
+        run: tar -C "$BUNDLE_DIR" -czf "$RUNNER_TEMP/project-toolkit.tar.gz" .agents plugins
+      - uses: actions/upload-artifact@v7
+        with:
+          name: project-toolkit
+          path: ${{ runner.temp }}/project-toolkit.tar.gz
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: project-toolkit-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: project-toolkit
+          path: ${{ runner.temp }}
+      - name: Publish the tested package and its tag together
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if git ls-remote --exit-code origin refs/heads/distribution >/dev/null; then
+            git fetch --no-tags origin refs/heads/distribution
+            git switch --detach FETCH_HEAD
+            git rm -qr --ignore-unmatch -- .
+          else
+            status=$?
+            if [[ "$status" != 2 ]]; then exit "$status"; fi
+            git switch --orphan distribution
+          fi
+          tar -xzf "$RUNNER_TEMP/project-toolkit.tar.gz"
+          test "$(jq -r .version plugins/project-toolkit/.codex-plugin/plugin.json)" = "$VERSION"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- .agents/plugins plugins
+          git commit -m "Distribute Project Toolkit v$VERSION" -m "Source: $GITHUB_SHA"
+          git tag "v$VERSION"
+          git push --atomic origin HEAD:refs/heads/distribution "refs/tags/v$VERSION"

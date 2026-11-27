@@ -121,7 +121,9 @@ Do not generate an issue per screen or invent technical solutions. Later archite
 
 Run:
 
-`python .agents/skills/project-ux/scripts/validate_ux_docs.py <DOCS_ROOT> --contract <path-to-UX-CONTRACT.json>`
+Resolve `<skill-dir>` to the directory of this installed `SKILL.md`. Keep the working directory at the target project root.
+
+`python "<skill-dir>/scripts/validate_ux_docs.py" <DOCS_ROOT> --contract <path-to-UX-CONTRACT.json>`
 
 Legacy `--version <baseline>` and discovery remain supported. Paths passed to `--contract` are relative to the current working directory. When promoting over a shared gallery, also validate every contract identified in the baseline inventory, including contracts outside the current change.
 

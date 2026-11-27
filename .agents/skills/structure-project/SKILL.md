@@ -44,9 +44,11 @@ Use the current [document formats](references/document-formats.md):
 
 From the **project repository root**, run:
 
-`python .agents/skills/structure-project/scripts/validate_docs.py <DOCS_ROOT> --scope <scope-path>`
+Resolve `<skill-dir>` to the directory of this installed `SKILL.md` and run from the target project root.
 
-`--scope` defaults to `MVP.md` and is relative to DOCS_ROOT. Use `py` on Windows if needed, or resolve the actual installed skill path. This entry point uses the shared functional validator packaged in `project-scoping/scripts/validate_scope.py`.
+`python "<skill-dir>/scripts/validate_docs.py" <DOCS_ROOT> --scope <scope-path>`
+
+`--scope` defaults to `MVP.md` and is relative to DOCS_ROOT. Use `py` on Windows if needed. This entry point uses the shared functional validator packaged in `project-scoping/scripts/validate_scope.py`.
 
 For an **unchanged legacy V1/V2 tree**, use `--legacy` instead of `--scope`. This checks historical version membership and headings without converting documents. A revised global MVP uses the current audit, including when legacy snapshots coexist in the tree.
 

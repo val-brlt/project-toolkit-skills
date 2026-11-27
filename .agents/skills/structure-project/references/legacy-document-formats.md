@@ -1,6 +1,6 @@
 # Legacy functional document formats — read-only audit reference
 
-Read only when auditing an unchanged V1/V2 document tree. The formats below describe historical outputs, not templates for new scopes or migrations. For new or revised functional scopes use [document-formats.md](document-formats.md); preserve existing approved paths and snapshots. Run the legacy audit with `python .agents/skills/structure-project/scripts/validate_docs.py <DOCS_ROOT> --legacy` from the project repository root.
+Read only when auditing an unchanged V1/V2 document tree. The formats below describe historical outputs, not templates for new scopes or migrations. For new or revised functional scopes use [document-formats.md](document-formats.md); preserve existing approved paths and snapshots. From the target project root, run `python "<skill-dir>/scripts/validate_docs.py" <DOCS_ROOT> --legacy` using the directory of the installed `structure-project/SKILL.md` as `<skill-dir>`.
 
 This file is **agent-facing reference material**. Its instructions and angle-bracket placeholders are in English, while the Markdown examples intentionally show the **French output** expected in project-facing documents.
 

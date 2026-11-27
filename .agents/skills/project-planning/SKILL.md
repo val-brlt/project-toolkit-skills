@@ -39,11 +39,11 @@ Present the ticket breakdown, blocking edges and delivery outcome using `to-tick
 
 ## E. Validate and approve the package
 
-Read [deliverables and review manifest](references/deliverables.md) and the [GitHub handoff](references/github-projects.md). Prepare the actual French ROADMAP.md and machine-readable PLANNING-CONTRACT.json at discovered canonical paths. Draft exact ticket bodies, the batch for the GitHub agent, contract projections and scoped diffs. Freeze the review package using the manifest procedure. Run from target repo root:
+Read [deliverables and review manifest](references/deliverables.md) and the [GitHub handoff](references/github-projects.md). Prepare the actual French ROADMAP.md and machine-readable PLANNING-CONTRACT.json at discovered canonical paths. Draft exact ticket bodies, the batch for the GitHub agent, contract projections and scoped diffs. Freeze the review package using the manifest procedure. Resolve `<skill-dir>` to the directory of this installed `SKILL.md` and run from the target project root:
 
-`python .agents/skills/project-planning/scripts/validate_contract.py <path-to-PLANNING-CONTRACT.json> --docs-root <DOCS_ROOT>`
+`python "<skill-dir>/scripts/validate_contract.py" <path-to-PLANNING-CONTRACT.json> --docs-root <DOCS_ROOT>`
 
-Use `py` on Windows or the installed script path. Run the source validators for affected source contracts. Check the exact package against approved source facts, every selected change and acceptance criterion, confirmed dependencies, real existing issue identities, release assignments, permissions and current state. The validator checks structure and references; human/agent review checks evidence, semantic coverage and remote reality. If unavailable, disclose and do not report a passed audit.
+Use `py` on Windows if needed. Run the source validators for affected source contracts. Check the exact package against approved source facts, every selected change and acceptance criterion, confirmed dependencies, real existing issue identities, release assignments, permissions and current state. The validator checks structure and references; human/agent review checks evidence, semantic coverage and remote reality. If unavailable, disclose and do not report a passed audit.
 
 Show the manifest, diffs, release/ticket coverage, checks, risks, blockers, pending release details, target repository/project, and all intended remote actions. Ask for explicit approval of the exact package and a separate explicit authorization of the exact GitHub publication/update batch, both tied to the manifest digest. Record the evidence and digest in the current contract and scratch state; keep the review copies unchanged. Content changes reopen the affected gates under the manifest rules. Approval never authorizes delivery or Git writes.
 
