@@ -92,6 +92,7 @@ jobs:
           diff -qr "$BUNDLE_DIR/plugins/project-toolkit" "$installed"
           CODEX_HOME="$codex_fixture" npx --yes @openai/codex@0.163.0 debug prompt-input > prompt.json
           grep -F 'project-toolkit:project-init' prompt.json >/dev/null
+          grep -F 'project-toolkit:project-development' prompt.json >/dev/null
           python -B "$installed/skills/project-scoping/tests/test_contracts.py"
           python -B "$installed/skills/project-planning/tests/test_contract.py"
       - name: Archive the tested package

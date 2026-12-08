@@ -1,0 +1,30 @@
+# Quality gates and evidence
+
+The actual repository and approved architecture define commands and constraints. Use [harness design](../../project-architecture/references/development-harness.md), [UX verification guidance](../../project-ux/references/visual-quality.md), and installed verification-before-completion. Scale depth to the ticket and risk, not whether reviews exist.
+
+## Automated checks
+
+Inspect existing source, configuration, CI, docs/agents/development.md and quality.md if present (or equivalent). Before implementation establish relevant baseline failures when safe; do not report an existing failure as a new regression or hide it. Prefer native package-manager/task-runner/test commands and approved tooling; do not invent commands or auto-install dependencies, run unsafe migrations or touch production. Ask authorization for operations outside the safe local/test scope. Record command, working directory/environment, checked snapshot, actual exit code/output summary, counts when available and evidence location. Report unavailable, failed, inspected-only and not-applicable separately from passed.
+
+Execute applicable build, lint, types, unit/integration/contract/end-to-end, architecture constraints and security checks, using affected tests plus proportionate regression coverage and required project-wide gates. Test behavior through public boundaries with independently derived expected results. A regression test should fail for the relevant pre-fix reason then pass with the fix, where safely feasible. Do not weaken assertions, delete failing tests, bypass CI, alter thresholds or suppress findings merely to make checks pass. An existing failure still requires explicit resolution or documented blocker if a required gate is affected.
+
+Map every approved acceptance criterion to actual evidence (test, rendered scenario or justified manual inspection); distinguish verification of the harness itself from verification of application behavior. A passing test suite does not prove all requirements, security or accessibility.
+
+## Review snapshot and axes
+
+Pin base commit and record scoped tracked diff plus relevant untracked file paths/content, excluding unrelated user changes and scratch. Ensure reviewers inspect the same unchanged snapshot and know the scope. Parent verifies snapshot consistency before accepting reviews. No commit needed. Run independent Spec, Standards/code and Security for every ticket, proportionate to risk; UX/UI review is required for relevant UI/interaction/visual effects and otherwise explicitly not applicable. See [agent delegation](agent-delegation.md).
+
+- **Spec:** each criterion and source, missing/incorrect/extra behavior, regressions, contract compatibility and scope. No spec available is a blocker, not an accepted skip.
+- **Standards:** code correctness, maintainability, architecture invariants, established conventions, tests, complexity/duplication; distinguish evidenced violations from heuristic smells.
+- **Security:** apply secure-software-engineering, existing scanners and risk-based manual review of authorization/authentication, validation, trust boundaries, secrets, dependencies, sensitive data, migrations and unsafe operations as relevant. For high-risk changes require deeper evidence including relevant negative cases. Do not send code/data to external scanners without permission or claim absence of vulnerabilities from a clean scan.
+- **UX/UI:** use actual local/test app, approved mockups/UX contract/design tokens and relevant flows, states and viewports. Exercise interactions, keyboard/focus, feedback, overflow/reflow and accessibility where applicable; capture comparable screenshots and exact reproduction paths when useful. Apply design-critique and Impeccable critique/audit/detector according to installed guidance and actual capabilities. Prefer existing browser tooling (Playwright if already selected), not an imposed framework. Source scans and mockups do not substitute for running behavior. Use safe synthetic data; redact sensitive evidence. Significant UI changes require human review of the actual rendered revision, including a working accessible preview or adequate captured evidence, and explicit approval or requested changes.
+
+## Findings and correction loop
+
+Each reviewer returns its own report, including status, evidence/coverage and findings: severity (critical/high/medium/low/suggestion), source or file/line, expected versus actual behavior, impact, reproducibility/confidence and a bounded correction proposal. Preserve axes and reviewer limitations. Parent confirms material findings before delegating, does not blindly apply suggestions and does not conflate multiple reviewers' reports with votes. Critical/high, failed required gates, missing mandatory reviews, unapproved behavior and confirmed in-scope defects preventing acceptance block completion. Fix confirmed medium/low defects when relevant and proportionate; explicitly record nonblocking deferred items, rationale and any user decision needed. Do not hide or silently waive security or acceptance blockers.
+
+Re-run affected checks/reviews after changes and all necessary final gates on the final snapshot. If the same problem persists through three unsuccessful correction attempts, stop for root-cause/architecture reassessment and human arbitration; do not cycle indefinitely. A real missing harness capability can be fixed in-scope when authorized, otherwise report the required foundation and route to planning/architecture. Update directly affected existing operational docs only with verified commands and limits; no parallel truth source or automatic new issue.
+
+## Final evidence
+
+Use an acceptance checklist and concise verification/review records in scratch. Final report includes actual diff, passed/failed/not-run/not-applicable checks, commands and evidence, reviewer outcomes, risk/deferred findings and any required human approval. Before commit/PR recheck final snapshot, freshness and required gates; after remote changes report actual remote CI state, including pending. Never label work verified or ready when required evidence is absent.

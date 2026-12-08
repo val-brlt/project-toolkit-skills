@@ -36,6 +36,13 @@
       "skillPath": "capacity-and-cost-engineering/SKILL.md",
       "computedHash": "5ca58671539716c5258f986c155a7191089cd366b8906bbfebbfe0b3fc5e7fa2"
     },
+    "code-review": {
+      "source": "mattpocock/skills",
+      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "computedHash": "0754aabfc90c431bd4c6136283c4f950deaec881673747d2e4ea01c5d6081e39"
+    },
     "codebase-design": {
       "source": "mattpocock/skills",
       "commit": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
@@ -177,6 +184,20 @@
       "skillPath": "software-architecture-analysis/SKILL.md",
       "computedHash": "b7eafcbc738912c511ffdb85ae1e149e055c6991d9551cd683c543a2b2683d5b"
     },
+    "systematic-debugging": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/systematic-debugging/SKILL.md",
+      "computedHash": "79ff0583175346e39431b0dc713b223edd1bd7a7ea2b6c8b78b2fb9a3fed6782"
+    },
+    "tdd": {
+      "source": "mattpocock/skills",
+      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c"
+    },
     "technology-radar": {
       "source": "magnus919/agent-skills",
       "commit": "3b5309ec191139437c7c589fbd231e6be9d9e532",
@@ -190,6 +211,13 @@
       "sourceType": "github",
       "skillPath": "skills/engineering/to-tickets/SKILL.md",
       "computedHash": "17496514c92954f68eacdf2b1221e2ddb39fa231b83f03c70bc7d4422f704b2d"
+    },
+    "verification-before-completion": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319"
     },
     "writing-for-agents": {
       "source": "mattpocock/skills",

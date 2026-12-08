@@ -2,13 +2,13 @@
 
 # Project Toolkit Skills
 
-**From software idea to an approved, agent-ready development backlog.**
+**From software idea to verified, ticket-by-ticket implementation.**
 
-A collection of reusable agent workflows for scoping, designing, architecting, and planning software projects.
+A collection of reusable agent workflows for scoping, designing, architecting, planning, and developing software projects.
 
 [![Distribution checks](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml/badge.svg?branch=main)](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)
 [![Agent](https://img.shields.io/badge/Agent-Codex-24292f)](https://developers.openai.com/codex/)
-[![Skills](https://img.shields.io/badge/Toolkit-6%20skills-0969da)](#skill-catalog)
+[![Skills](https://img.shields.io/badge/Toolkit-7%20skills-0969da)](#skill-catalog)
 
 [Quick start](#quick-start) · [Skill catalog](#skill-catalog) · [How it works](#how-it-works) · [Maintenance](#maintenance)
 
@@ -16,7 +16,7 @@ A collection of reusable agent workflows for scoping, designing, architecting, a
 
 ## Why Project Toolkit?
 
-Coding agents are useful for implementation, but they still need a clear product scope, validated design, and actionable requirements. Project Toolkit provides the workflows that turn an idea into those inputs, without letting the agent silently make product decisions or start implementing prematurely.
+Coding agents are useful for implementation, but they still need a clear product scope, validated design, and actionable requirements. Project Toolkit provides the workflows that turn an idea into those inputs, then implement approved tickets without letting the agent silently make product decisions or bypass review gates.
 
 - **Human-controlled decisions:** explicit review gates for scope, UX, architecture, and planning.
 - **Traceable deliverables:** stable feature IDs and machine-readable contracts connect decisions across stages.
@@ -64,6 +64,7 @@ Use project-scoping to define the MVP for my application.
 Use project-ux to design the approved scope.
 Use project-architecture to review the technical architecture.
 Use project-planning to turn the approved design into a release roadmap.
+Use project-development to implement the next runnable ticket.
 ```
 
 These are separate requests, not a command to run every stage automatically. For an existing application, start at the relevant stage with its approved inputs. User-facing deliverables and review exchanges default to **French**; technical identifiers and machine-readable fields remain in English.
@@ -77,16 +78,18 @@ flowchart TD
     B -->|Approved scope| C["UX/UI · project-ux"]
     C -->|Approved UX| D["Architecture · project-architecture"]
     D -->|Approved architecture| E["Planning · project-planning"]
-    E -->|Reviewed plan and tickets| F["Agent-ready development backlog"]
+    E -->|Reviewed plan and tickets| F["Development · project-development"]
 ```
 
 Each stage starts on request, reuses approved upstream decisions, and produces artifacts for the next stage. `structure-project` supports functional documentation directly or through scoping. The architecture workflow also supports scopes with an approved no-UI justification.
 
 **Planning is not implementation.** Approving a document or a design does not approve commits, pushes, GitHub publication, implementation, or delivery. Git and tracker writes follow separate authorization rules.
 
+Development processes one approved, runnable issue per invocation. It uses the repository's existing harness, a proportionate implementation plan, independent spec/code/security reviews and UX review where applicable, plus separate commit, push and PR approvals. Significant UI changes require explicit review of the running application. It does not merge or publish releases.
+
 ## Skill catalog
 
-The six first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
+The seven first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
 
 | Skill | When to use it | Key outputs |
 | :--- | :--- | :--- |
@@ -95,6 +98,7 @@ The six first-party skills live in [`.agents/skills/`](.agents/skills/). Each sk
 | [`project-ux`](.agents/skills/project-ux/SKILL.md) | Design the approved user experience | Interactive HTML mockups, `UX-SUMMARY.md`, `UX-CONTRACT.json`, design system where applicable |
 | [`project-architecture`](.agents/skills/project-architecture/SKILL.md) | Turn scope and UX into technical decisions | Architecture, technical design, ADRs where needed, architecture contract |
 | [`project-planning`](.agents/skills/project-planning/SKILL.md) | Prepare implementation and delivery | `ROADMAP.md`, planning contract, reviewed GitHub issues and release plan |
+| [`project-development`](.agents/skills/project-development/SKILL.md) | Implement one approved, runnable GitHub issue | Scoped plan, tested code, independent reviews, authorized commit/push/PR |
 | [`structure-project`](.agents/skills/structure-project/SKILL.md) | Preview, apply, or audit functional documentation | Canonical documentation, catalogue, structural validation |
 
 ### What you get
@@ -103,16 +107,17 @@ The workflows keep the product requirements, design evidence, technical decision
 
 ### Included external skills
 
-The distributed toolkit combines its own workflows with pinned upstream skills covering discovery, domain modeling, frontend design, design critique, software architecture, engineering practices, research, and ticket design.
+The distributed toolkit combines its own workflows with pinned upstream skills covering discovery, domain modeling, frontend design, design critique, software architecture, engineering practices, research, ticket design, test-driven development, debugging, and verification.
 
 | Upstream project | Role in the toolkit |
 | :--- | :--- |
-| [Matt Pocock Skills](https://github.com/mattpocock/skills) | Discovery, domain modeling, codebase design, research, prototyping, tickets |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | Discovery, domain modeling, codebase design, research, prototyping, tickets, TDD and two-axis code review |
 | [Magnus919 Agent Skills](https://github.com/magnus919/agent-skills) | Architecture and engineering specialties |
 | [Anthropic Skills](https://github.com/anthropics/skills) | Frontend design |
 | [Anthropic Knowledge Work Plugins](https://github.com/anthropics/knowledge-work-plugins) | Design critique and design-system management |
 | [GitHub Awesome Copilot](https://github.com/github/awesome-copilot) | README authoring |
 | [Impeccable](https://github.com/pbakaus/impeccable) | Visual quality and design refinement |
+| [Superpowers](https://github.com/obra/superpowers) | Systematic debugging and verification before completion |
 
 See [`skills-lock.json`](skills-lock.json) for the exact upstream paths, commits, and content hashes. All direct workflow dependencies are included; some imported skills refer to additional upstream specialties for separate tasks.
 
@@ -131,6 +136,7 @@ Register the marketplace with `--ref vX.Y.Z` to pin a specific published version
 ### Runtime requirements
 
 - Python 3 for the packaged validators.
+- Native Codex subagents for independent development reviews; when unavailable, the workflow reports the missing review capability rather than claiming independence. Development uses the application project's existing runtime and test/browser tools.
 - An authenticated `gh` CLI or the application project’s configured GitHub agent for tracker operations, with access to the intended repository and Project.
 - Impeccable may download its pinned engine on first use. Review bundled hooks via `/hooks` in Codex CLI or Desktop settings. For a local skills installation, `project-init` can help enable project hooks on request. Check existing Impeccable hook entries before switching installation methods.
 

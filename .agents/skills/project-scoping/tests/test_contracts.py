@@ -400,7 +400,7 @@ class ContractChecks(unittest.TestCase):
                     self.assert_reference_files_exist(path)
 
     def test_shared_reference_links_exist(self):
-        for skill in ["project-scoping", "project-ux", "project-architecture", "structure-project"]:
+        for skill in ["project-scoping", "project-ux", "project-architecture", "structure-project", "project-development"]:
             for path in (SKILLS / skill).rglob("*.md"):
                 self.assert_reference_files_exist(path)
 
