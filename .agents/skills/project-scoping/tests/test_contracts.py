@@ -378,13 +378,31 @@ class ContractChecks(unittest.TestCase):
         (path.parent / "mockups/style.css").unlink()
         self.assert_error(run("project-ux/scripts/validate_ux_docs.py", self.root, "--contract", path), "missing file ux")
 
+    def assert_reference_files_exist(self, path):
+        # Skip illustrative code blocks, which describe generated project docs.
+        text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
+        for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
+            if not target.startswith(("https://", "http://", "#")):
+                # This check validates file existence, not heading/anchor validity.
+                file_target = target.split("#", 1)[0]
+                self.assertTrue((path.parent / file_target).is_file(), f"{path}: broken reference {target}")
+
+    def test_reference_links_allow_markdown_fragments(self):
+        self.write("references/guide.md", "# Guide\n\n## Section\n")
+        path = self.write("SKILL.md", "[Guide](references/guide.md)\n[Section](references/guide.md#section)\n[Local](#intro)\n[External](https://example.com/#section)\n```markdown\n[Example](not-generated.md)\n```\n")
+        self.assert_reference_files_exist(path)
+
+    def test_reference_links_reject_missing_files_with_or_without_fragments(self):
+        for target in ("references/missing.md", "references/missing.md#section"):
+            with self.subTest(target=target):
+                path = self.write("SKILL.md", f"[Missing]({target})\n")
+                with self.assertRaisesRegex(AssertionError, f"broken reference {re.escape(target)}"):
+                    self.assert_reference_files_exist(path)
+
     def test_shared_reference_links_exist(self):
         for skill in ["project-scoping", "project-ux", "project-architecture", "structure-project"]:
             for path in (SKILLS / skill).rglob("*.md"):
-                # Skip illustrative code blocks, which describe generated project docs.
-                text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
-                for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
-                    if not target.startswith(("https://", "http://", "#")):
-                        self.assertTrue((path.parent / target).is_file(), f"{path}: broken reference {target}")
+                self.assert_reference_files_exist(path)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
