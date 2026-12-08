@@ -42,7 +42,7 @@ If a dependency is unavailable, explain the limitation briefly, continue with th
 1. Locate the project, approved MVP/change scope and existing documentation baseline using the shared conventions.
 2. Read `PROJECT.md`, `MVP.md`, backlog, existing scope/summary files, relevant canonical feature cards, business rules, glossary and accepted ADRs. Read global architecture and earlier technical designs before proposing new work.
 3. Read validated UX summary, contract and applicable approved HTML at their actual canonical paths, including legacy `versions/<baseline>/ux/`. An entirely no-UI scope instead requires approved `no_ui` justifications for every scoped feature; no HTML is expected. Trace applicable global MVP journeys, progressive subsets, states and interactions. Mockups are UX evidence, **not production code or a mandated stack**; future context is not implemented scope.
-4. Read the existing code, package manifests, schemas, dependencies, infra configuration, tests, and deployment reality if any, especially for later versions. Distinguish code actuality from docs and proposals.
+4. Read the existing code, package manifests, schemas, dependencies, infra configuration, tests, and deployment reality if any, especially for later versions. Distinguish code actuality from docs and proposals. Discover existing development and quality references and inspect their evidence using [development harness guidance](references/development-harness.md).
 5. Inspect relevant future features **only to avoid costly design dead ends**; do not design or implement future-only scope.
 6. Build a concise internal evidence map: fact/decision, source path/ID, approval status, affected version and any uncertainty. Report material conflicts before proceeding.
 
@@ -55,7 +55,7 @@ If a required approved input is absent or inconsistent, perform whatever bounded
 - Summarize global MVP foundations versus the requested functional/release delta, feature/UX/technical dependencies, existing architecture, deployment constraints, assumptions and unknowns. Design required MVP foundations without implementing future-only features or assigning releases prematurely.
 - Evaluate only applicable nonfunctional requirements: authentication/authorization, privacy/security, data integrity, resilience, backup/recovery, accessibility-related technical implications, performance, growth, maintainability, testability, hosting/operations, cost, observability, compliance.
 - Express significant requirements as observable scenarios or measurable acceptance criteria **only when evidence provides a target**. Otherwise show the target as unresolved; never invent thresholds.
-- Build a short decision agenda, ordered by risk, cross-module dependencies and difficulty to reverse. First distinguish issues that need a human decision from those safely solved by convention.
+- Build a short decision agenda, ordered by risk, cross-module dependencies and difficulty to reverse. First distinguish issues that need a human decision from those safely solved by convention. Include unresolved consequential harness choices; reuse existing approved tools and controls where sufficient.
 - Group the agenda's choices using the Purpose and scope section of [technical comparisons](references/technical-comparisons.md).
 
 ### B. Research, compare, recommend and approve significant decisions
@@ -71,7 +71,7 @@ Design only necessary elements:
 - Logical data ownership, entities, relationships, invariants, lifetime/version semantics, and migrations (especially shared data changes). No exhaustive schema-by-column unless essential to reliable planning.
 - **Shared** interfaces/contracts (HTTP operations, events, message shapes, errors, auth, versioning) sufficiently clear for parallel agents; no implementation signatures for private details.
 - Key end-to-end flows tied to UX and functional IDs, including important UI states, authorization, transactions, concurrency, partial failures, retries, and recovery where relevant.
-- Security/privacy and operational controls proportionate to the actual system; test/verification strategy and architectural acceptance evidence.
+- Security/privacy and operational controls proportionate to the actual system; test/verification strategy and architectural acceptance evidence. Apply [development harness guidance](references/development-harness.md) to define the minimum necessary reproducibility, enforceable constraints, verification and observability, with planning prerequisites and expected evidence.
 - For later versions: existing component/code mapping, what's unchanged, what is added/modified/deprecated, compatibility, data migrations, rollout/rollback concerns, and risk to shipped behavior.
 
 Apply the shared compatibility/stability policy. Populate dependency edges and slice acceptance criteria for downstream planning.
@@ -92,7 +92,7 @@ Prepare the global `ARCHITECTURE.md`, applicable `TECHNICAL-DESIGN.md`, `ARCHITE
 
 1. Cross-check each scoped feature against modules/dependencies and applicable FLOW/SCREEN/ACT handling, states, authorization and failures. Compare functional docs, approved UX, architecture prose, ADRs and JSON, including shared delivery records. Check source IDs and file links against the actual approved inputs.
 2. Resolve `<skill-dir>` to the directory of this installed `SKILL.md`. From the target project root run `python "<skill-dir>/scripts/validate_contract.py" <path-to-ARCHITECTURE-CONTRACT.json>` or use `py` on Windows. If Python is unavailable, report manual checks rather than a passed automated audit. Resolve structural errors and blocking contradictions before requesting final approval.
-3. Verify every consequential agenda item against B's completion criterion. Record safely delegable, nonblocking questions separately.
+3. Verify every consequential agenda item against B's completion criterion. Record safely delegable, nonblocking questions separately. Check that the harness design distinguishes verified, inspected-only, pending and non-applicable capabilities; required missing foundations have actionable acceptance evidence and dependency intent for planning. Unresolved consequential blockers prevent approval; implementation of an approved foundation is not a prerequisite to planning readiness.
 4. Present a concise French review of the approach, choices/alternatives/risks, modules/data/interfaces and functional/UX links. Show the exact file manifest, scoped diff, validation results and remaining nonblocking questions; make the complete draft package accessible. Request explicit final approval **of those files and their current content**.
 5. Apply corrections to the draft, rerun affected checks and present the changed package for approval. Approval of a comparison or an earlier summary does not approve details written afterward.
 
@@ -106,7 +106,7 @@ Give a compact French report of decisions, files, checks, remaining nonblocking 
 
 ## Re-entry and modifications
 
-Resume using the shared re-entry rules. Compute actual impact, reopen only unapproved or materially affected comparisons, and update the same relevant artifacts. Changed package content follows D–F; an unchanged approved package keeps its approval evidence.
+Resume using the shared re-entry rules. Compute actual impact, reopen only unapproved or materially affected comparisons, and update the same relevant artifacts. Changed package content follows D–F; an unchanged approved package keeps its approval evidence. Do not reopen an approved architecture merely because this skill now includes harness guidance; assess actual gaps and review only affected design decisions and documents when requested.
 
 ## Example invocation
 

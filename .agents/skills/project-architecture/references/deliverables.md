@@ -33,7 +33,7 @@ Keep short, factual, canonical and organized by **subject**, never by a chronolo
 4. Major modules, responsibilities, allowed dependencies/interfaces.
 5. Data ownership and high-level data lifecycle.
 6. Authentication/security/privacy and relevant trust boundaries.
-7. Runtime/deployment/operations, observability, backup/recovery if applicable.
+7. Runtime/deployment/operations, observability, backup/recovery and shared development-harness decisions if applicable; link to existing operational instructions without duplicating them.
 8. Link to approved version-specific designs and version boundaries.
 
 Keep version-specific diffs out of this document. When current shipped code differs from the approved target, label both rather than silently implying the target is already delivered.
@@ -47,7 +47,7 @@ Recommended sections (omit irrelevant ones):
 3. Architecture delta: `new`, `modified`, `unchanged`, `deprecated` by module versus actual code/approved baseline. Initial foundations do not imply an initial release.
 4. Design and responsibilities, high-impact data model relationships, contracts and critical technical flows. Reference IDs/diagrams/approved mockups.
 5. Security, failure handling, data migration and operational constraints applicable now.
-6. Risks, verification strategy, required compatibility, acceptance/evidence needed for planning.
+6. Risks, verification strategy, required compatibility, acceptance/evidence needed for planning. Use [development harness guidance](development-harness.md) for affected capabilities, current evidence, approved target controls, necessary foundations, prerequisite ordering and acceptance evidence. Keep this in existing sections; do not require a separate harness document or new contract fields.
 7. Short decision index with links to ADRs and unresolved `blocking`/`nonblocking` questions.
 8. Known functional/UX/technical dependencies, independently testable slices and acceptance, public-contract compatibility and explicit stability criteria. Release intentions and evidence of actual delivery remain separate and may be unknown.
 
@@ -94,6 +94,7 @@ Apply the shared preservation rules to the affected feature/UX sources before up
 - [ ] Functional scope and UX inputs present and approved, including contract or transparent exception/blocker.
 - [ ] Shared technical contracts sufficiently defined for dependent/parallel agents.
 - [ ] Module ownership, dependencies and key invariants coherent.
+- [ ] Relevant harness controls have an approved design or justified exclusion, honest current evidence and actionable planning prerequisites; no claim that planned controls are already active.
 - [ ] No future-only scope silently included.
 - [ ] Every consequential agenda item meets step B's completion criterion in [the architecture workflow](../SKILL.md).
 - [ ] No unresolved blocking question, migration or interface conflict.
