@@ -77,6 +77,8 @@ Build a **real, offline-capable HTML/CSS/JavaScript gallery** under the same scr
 
 Review actual rendered pages and important states using `design-critique` and Impeccable `critique`/`audit`; attempt deterministic detector scans against the preview and a local rendered URL where appropriate. Correct material findings, retest affected journeys, and keep a concise review record in scratch. Report any unavailable check or degraded review explicitly. No critical accessibility, interaction or design-quality blocker may be silently waived. Do not mistake a clean scan for human approval or real user testing.
 
+Prepare the implementation verification references described in [visual quality guidance, section 7](references/visual-quality.md#7-prepare-the-implementation-verification-handoff) before the visual approval gate. Present any consequential UX expectations with the gallery; do not introduce new approved behavior after that review.
+
 **Done:** the complete resulting gallery works offline, all retained references resolve, the visual review covers affected journeys, and the approved design system is reflected in the preview. Screen removals or asset changes affecting an approved reference require an explicit reviewed decision.
 
 ### 3. Show the real HTML and explicitly request visual approval — STOP
@@ -113,7 +115,7 @@ Use the artifact policy above, [document formats](references/document-formats.md
 
 The tree illustrates a new MVP; do not duplicate shared design files per scope. Preserve or explicitly review historical design-system changes under the shared conventions. Promote design files that match the approved gallery; link to them from the UX summary. A previously approved shared system is reused for unchanged UI. Do not add fields to the UX contract that its current schema does not allow.
 
-Put approved observable behavior and FEAT/FLOW/SCREEN/ACT traceability in the JSON contract. Use `references/document-formats.md` for coverage records, delivery fields, schema and compatibility.
+Put approved observable behavior and FEAT/FLOW/SCREEN/ACT traceability in the JSON contract. Use `references/document-formats.md` for coverage records, delivery fields, schema and compatibility. For applicable UI, retain the approved verification references in the existing artifacts as described in the visual-quality reference; the no-UI path requires no visual verification artifacts. Reuse unchanged approved UX without reopening its approval merely to add this guidance.
 
 Do not generate an issue per screen or invent technical solutions. Later architecture and planning combine the functional scope, this JSON contract, the approved HTML, the shared visual system and architecture decisions; the planning skill proposes vertical, testable work items and requests user approval before GitHub Issues publication.
 
