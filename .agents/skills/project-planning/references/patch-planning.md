@@ -15,7 +15,7 @@ Record in scratch:
 - The failing scenario, approved expected outcome and observable acceptance criteria for the correction.
 - Affected FEAT/FLOW/SCREEN/ACT/MOD/IFACE/DATA/CHANGE IDs and relevant dependency edges, following direct and transitive effects until the boundary is justified.
 - Relevant code/test/config evidence, regressions to verify, and security, accessibility, data or operational effects where applicable.
-- Existing delivered work, open tickets and prerequisites to preserve or update.
+- Existing delivered work, open tickets and prerequisites to preserve or update. Apply the bounded gap and dependency analysis in [development harness planning](development-harness-planning.md) only to the correction's actual verification and execution prerequisites before C; do not redesign the global harness.
 
 **Done:** every discovered affected reference is linked to correction work or has an evidenced no-change rationale; each prerequisite is identified, and no unresolved product/design choice remains. Evidence of a wider change routes back to the owning decision and full planning analysis.
 
