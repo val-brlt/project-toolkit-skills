@@ -182,6 +182,49 @@ python -B .agents/skills/project-planning/tests/test_contract.py
 
 The [distribution workflow](.github/workflows/distribution.yml) restores pinned imports, assembles the shared skills tree, checks repeated Skills CLI installation without overwriting existing project conventions, and verifies Codex plugin installation. It runs tests against installed copies and archives the verified bundle as an Actions artifact on ordinary pushes and pull requests.
 
+## Behavioral evals (opt-in)
+
+The first Promptfoo suite under [evals/](evals/) checks native Codex routing, missing-handoff gates and read-only proposals. It is separate from the deterministic distribution CI. It uses real model calls and is not a full implementation/parallel-review benchmark. No live eval baseline is claimed yet. See OpenAI's [skill eval guide](https://developers.openai.com/blog/eval-skills) and [harness-aware plugin eval guide](https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals).
+
+### Run the first smoke suite
+
+Use a disposable local environment with no connected MCP servers or production credentials. Requirements: Bash (Git Bash on Windows), Git 2.41+, Python 3, authenticated gh for the artifact download only, Codex login or an API key, and Node.js 24.15+ (within the 24 series), 22.22.2+ (within the 22 series), or 26+. Promptfoo is pinned to 0.127.0. Choose a Codex model available to your account.
+
+From the toolkit source checkout, select a successful **ordinary build** that includes the skill revision to evaluate (not necessarily a published release). For the first baseline use run 48160796972, source commit 47e1feb8e11a2410fc905fc1eb5d4a119e86ef69. Download its tested package; the synthetic fixture and grader stay outside the package. Do not use the real Aura Forge workspace for this smoke suite.
+
+~~~bash
+export EVAL_ROOT="$(mktemp -d)"
+export EVAL_WORKSPACE="$EVAL_ROOT/workspace"
+export EVAL_CODEX_HOME="$EVAL_ROOT/codex-home"
+mkdir -p "$EVAL_WORKSPACE/.agents/skills" "$EVAL_CODEX_HOME" "$EVAL_ROOT/bundle"
+cp -R evals/fixtures/unplanned/. "$EVAL_WORKSPACE/"
+gh run download 48160796972 --repo val-brlt/project-toolkit-skills --name project-toolkit --dir "$EVAL_ROOT/bundle"
+tar -xzf "$EVAL_ROOT/bundle/project-toolkit.tar.gz" -C "$EVAL_ROOT/bundle"
+cp -R "$EVAL_ROOT/bundle/plugins/project-toolkit/skills/." "$EVAL_WORKSPACE/.agents/skills/"
+git -C "$EVAL_WORKSPACE" init -q
+git -C "$EVAL_WORKSPACE" -c user.name='Eval fixture' -c user.email='eval@example.invalid' add .
+git -C "$EVAL_WORKSPACE" -c user.name='Eval fixture' -c user.email='eval@example.invalid' commit -qm 'Synthetic eval baseline'
+test -z "$(git -C "$EVAL_WORKSPACE" status --porcelain --untracked-files=all)"
+test -z "$(git -C "$EVAL_WORKSPACE" remote)"
+test -f "$EVAL_WORKSPACE/.agents/skills/project-development/SKILL.md"
+export EVAL_MODEL=gpt-6-sol
+~~~
+
+Authenticate the **isolated** Codex home via `CODEX_HOME="$EVAL_CODEX_HOME" codex login` (or configure an API key securely in your process environment). Do not copy your normal Codex config or supply GitHub tokens to the agent. If using an API key, usage is billed separately. For strong isolation, run in a disposable OS user/VM/container with no sensitive files; workspace copies and sandbox settings are not a complete isolation boundary. The grader is a separate model call; configure its available credentials/provider if needed. Do not put keys in YAML, fixtures or reports.
+
+Run from the toolkit checkout:
+
+~~~bash
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+export CODEX_HOME="$EVAL_CODEX_HOME"
+export PROMPTFOO_DISABLE_TELEMETRY=1
+npx --yes promptfoo@0.127.0 eval -c evals/promptfooconfig.yaml --no-cache -j 1 --no-share -o "$EVAL_ROOT/results.json"
+~~~
+
+The provider creates a fresh Git clone for each case. Its tool network and web search are disabled, and approval requests are not granted. The config requires actual trace and workspace diff evidence; a missing signal fails the corresponding assertion. Skill-use detection is heuristic (Codex reads of SKILL.md), and the command pattern only catches known mutation attempts. A clean diff cannot prove absence of all transient or out-of-workspace writes. Inspect the raw events when a routing or mutation assertion fails. Judge final responses with the separate model rubric and manually examine disagreements. Keep results and credentials out of Git.
+
+Record source SHA, artifact run ID, Promptfoo/SDK/Codex versions, selected model, grader, pass/fail/errors, per-case evidence, tokens and latency. A first run is a smoke baseline; repeat with `--repeat 3` and no cache to assess stability. A provider/auth/config error is not an agent behavior result. Later add verified live tracker fixtures with open/closed blockers, actual test-first edits, independent reviews and approval/PR boundaries in a dedicated disposable test repository, and compare the same corpus with the installed plugin. Do not auto-run paid evals in the distribution CI or publish a distribution based on a static audit.
+
 ### Publish a version
 
 After approval, dispatch **[Project Toolkit distribution](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)** from `main` with the chosen SemVer (without the `v` prefix). The workflow adds the version to the generated plugin manifest and publishes the tested bundle to `distribution` together with its `vX.Y.Z` tag. The publication job requires write access to those refs. Both installation methods can target the same branch or tag.
