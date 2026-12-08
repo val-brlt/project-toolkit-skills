@@ -25,7 +25,7 @@ Read the complete approved summary, current project/MVP/backlog, relevant cards,
 
 Map requirements to canonical FEAT cards and functional module slugs using the shared conventions. Include proposed backlog entries for items outside the selected scope, with their actual status and original scope links, in the preview.
 
-Present module, FEAT ID, French name, new/evolution, scope, decision state, provenance, approved acceptance criteria, dependencies and independent progress fields. Include assumptions, contradictions, the exact manifest and diffs to existing approved prose. Every approved requirement must trace to the summary or an explicit user decision; unsupported criteria remain proposed.
+Present module, FEAT ID, French name, new/evolution, scope, decision state, provenance, approved acceptance criteria, dependencies and independent progress fields. Include assumptions, contradictions, the exact manifest and diffs to existing approved prose. Every approved requirement must trace to the summary or an explicit user decision; unsupported criteria remain proposed. Preserve observable acceptance criteria and relevant success, failure and boundary scenarios from the approved source; flag material ambiguity instead of inventing or silently expanding behavior.
 
 **Done:** the user explicitly approves the catalogue, manifest and any corrections to approved requirements. Revise and obtain approval again when the proposal changes.
 
@@ -52,7 +52,7 @@ Resolve `<skill-dir>` to the directory of this installed `SKILL.md` and run from
 
 For an **unchanged legacy V1/V2 tree**, use `--legacy` instead of `--scope`. This checks historical version membership and headings without converting documents. A revised global MVP uses the current audit, including when legacy snapshots coexist in the tree.
 
-Manually check French prose, approval authority, source faithfulness, criteria, dependencies, independent progress, partial delivery and preservation of delivered behavior. Compare the diff with the approved preview. Validate existing UX/architecture contracts **only when affected** by the functional edits; new scoping work can finish before those contracts exist. Any impacted downstream design remains pending its phase review.
+Manually check French prose, approval authority, source faithfulness, criteria, dependencies, independent progress, partial delivery and preservation of delivered behavior. Compare the diff with the approved preview. Validate existing UX/architecture contracts **only when affected** by the functional edits; new scoping work can finish before those contracts exist. Any impacted downstream design remains pending its phase review. For the affected scope, check that a downstream agent can navigate from the canonical project and scope indexes to the relevant FEAT card, its approved criteria, dependencies and source without relying on scratch files or duplicate requirements. Report material ambiguity or broken discovery paths as findings; do not reopen unaffected approved or historical content solely to apply this guidance.
 
 Report findings without modifying documents. In a preview/apply workflow, return to step 2 for corrections within the approved catalogue and manifest. If a correction changes either or revises approved requirements, return to step 1 for review and approval first. Rerun the audit after corrections. An audit-only request ends with the findings and proposed next action.
 
