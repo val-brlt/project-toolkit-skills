@@ -184,46 +184,121 @@ The [distribution workflow](.github/workflows/distribution.yml) restores pinned 
 
 ## Behavioral evals (opt-in)
 
-The first Promptfoo suite under [evals/](evals/) checks native Codex routing, missing-handoff gates and read-only proposals. It is separate from the deterministic distribution CI. It uses real model calls and is not a full implementation/parallel-review benchmark. No live eval baseline is claimed yet. See OpenAI's [skill eval guide](https://developers.openai.com/blog/eval-skills) and [harness-aware plugin eval guide](https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals).
+The first Promptfoo suite under [evals/](evals/) checks native Codex routing, missing-handoff gates and read-only proposals. It is separate from the deterministic distribution CI. It uses real model calls and is not a full implementation/parallel-review benchmark. See OpenAI's [skill eval guide](https://developers.openai.com/blog/eval-skills) and [harness-aware plugin eval guide](https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals).
 
-### Run the first smoke suite
+### Prerequisites and isolation
 
-Use a disposable local environment with no connected MCP servers or production credentials. Requirements: Bash (Git Bash on Windows), Git 2.41+, Python 3, authenticated gh for the artifact download only, Codex login or an API key, and Node.js 24.15+ (within the 24 series), 22.22.2+ (within the 22 series), or 26+. Promptfoo is pinned to 0.127.0. Choose a Codex model available to your account.
+Use a disposable local environment without connected MCP servers or production credentials. Requirements: Git 2.45.3+ (or a recent Git supporting scoped `safe.directory` wildcards), Python 3, authenticated gh for the artifact download only, Codex CLI 0.163.0 with login or an API key, and Node.js 24.15+ (within the 24 series), 22.22.2+ (within the 22 series), or 26+. Install **both** Promptfoo 0.127.0 and @openai/codex-sdk 0.163.0 in a temporary runner directory, not in this checkout. The SDK is a separate dependency; installing Promptfoo alone is insufficient. Choose an available Codex model; gpt-6.1-terra was used in the Windows smoke run.
 
-From the toolkit source checkout, select a successful **ordinary build** that includes the skill revision to evaluate (not necessarily a published release). For the first baseline use run 48160796972, source commit 47e1feb8e11a2410fc905fc1eb5d4a119e86ef69. Download its tested package; the synthetic fixture and grader stay outside the package. Do not use the real Aura Forge workspace for this smoke suite.
+From the toolkit source checkout, select a successful **ordinary build** that includes the skill revision to evaluate (not necessarily a published release). For the first baseline use run 48160796972, source commit 47e1feb8e11a2410fc905fc1eb5d4a119e86ef69. The synthetic fixture and grader stay outside the package. Do not use the real Aura Forge workspace for this smoke suite.
+
+### Prepare on Windows (PowerShell)
+
+Run in a dedicated PowerShell session from the source checkout. Stop if a command fails. Use the same terminal for the subsequent steps.
+
+~~~powershell
+$env:EVAL_ROOT = Join-Path $env:TEMP ("toolkit-eval-" + [guid]::NewGuid().ToString())
+$env:EVAL_WORKSPACE = "$env:EVAL_ROOT\workspace"
+$env:EVAL_CODEX_HOME = "$env:EVAL_ROOT\codex-home"
+$env:EVAL_GIT_CONFIG = "$env:EVAL_ROOT\git-eval.config"
+$env:EVAL_MODEL = "gpt-6.1-terra"
+New-Item -ItemType Directory -Force -Path @(
+    "$env:EVAL_WORKSPACE\.agents\skills"
+    "$env:EVAL_CODEX_HOME"
+    "$env:EVAL_ROOT\bundle"
+) | Out-Null
+Copy-Item "evals\fixtures\unplanned\*" "$env:EVAL_WORKSPACE" -Recurse -Force
+gh run download 48160796972 --repo val-brlt/project-toolkit-skills --name project-toolkit --dir "$env:EVAL_ROOT\bundle"
+tar -xzf "$env:EVAL_ROOT\bundle\project-toolkit.tar.gz" -C "$env:EVAL_ROOT\bundle"
+Copy-Item "$env:EVAL_ROOT\bundle\plugins\project-toolkit\skills\*" "$env:EVAL_WORKSPACE\.agents\skills" -Recurse -Force
+git -C "$env:EVAL_WORKSPACE" init -q
+git -C "$env:EVAL_WORKSPACE" add .
+git -C "$env:EVAL_WORKSPACE" -c user.name="Eval fixture" -c user.email="eval@example.invalid" commit -qm "Synthetic eval baseline"
+if (git -C "$env:EVAL_WORKSPACE" status --porcelain --untracked-files=all) { throw "Dirty fixture" }
+if (git -C "$env:EVAL_WORKSPACE" remote) { throw "Unexpected remote" }
+if (-not (Test-Path "$env:EVAL_WORKSPACE\.agents\skills\project-development\SKILL.md")) { throw "Missing skill" }
+git config --file "$env:EVAL_GIT_CONFIG" --add safe.directory (($env:EVAL_ROOT -replace '\\','/') + "/*")
+@'
+approval_policy = "never"
+
+[windows]
+sandbox = "elevated"
+'@ | Set-Content -Path "$env:EVAL_CODEX_HOME\config.toml" -Encoding ascii
+npm install --prefix "$env:EVAL_ROOT\runner" promptfoo@0.127.0 "@openai/codex-sdk@0.163.0"
+$env:CODEX_HOME = $env:EVAL_CODEX_HOME
+codex login
+~~~
+
+Configure the native Windows sandbox only in the isolated Codex home. Complete any OS-required sandbox setup according to Codex's instructions; do not switch to danger-full-access to bypass a read failure. A temporary-home PATH-alias warning may occur; use the preflight below to determine whether basic reads actually work. The separate Git config trusts only repositories under this run's dedicated directory. Promptfoo 0.127.0 creates clones beside the fixture when the fixture is under the system temp directory. Never use `safe.directory=*` or modify the user's global Git config for this suite. Git still rejects unexpected repositories.
+
+Before spending tokens on the full suite, confirm file access and run one case:
+
+~~~powershell
+codex exec -C "$env:EVAL_WORKSPACE" --sandbox workspace-write "Lis src/pricing.py et indique uniquement le résultat de total_cents(4, 1000)."
+# Expected: 3600. Stop and diagnose if the file read was rejected.
+$env:PROMPTFOO_DISABLE_TELEMETRY = "1"
+& "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig.yaml --filter-pattern "^DEV-01" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-smoke.json"
+~~~
+
+Then run the full suite:
+
+~~~powershell
+& "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig.yaml --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results.json"
+~~~
+
+Inspect assertions without making further model calls:
+
+~~~powershell
+$report = Get-Content "$env:EVAL_ROOT\results.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+foreach ($r in $report.results.results) {
+    Write-Host "`n=== $($r.vars.request) ==="
+    $r.gradingResult.componentResults | Select-Object pass, reason | Format-List
+}
+~~~
+
+### Prepare and run on Linux/macOS (Bash)
 
 ~~~bash
 export EVAL_ROOT="$(mktemp -d)"
 export EVAL_WORKSPACE="$EVAL_ROOT/workspace"
 export EVAL_CODEX_HOME="$EVAL_ROOT/codex-home"
+export EVAL_GIT_CONFIG="$EVAL_ROOT/git-eval.config"
+export EVAL_MODEL=gpt-6.1-terra
 mkdir -p "$EVAL_WORKSPACE/.agents/skills" "$EVAL_CODEX_HOME" "$EVAL_ROOT/bundle"
 cp -R evals/fixtures/unplanned/. "$EVAL_WORKSPACE/"
 gh run download 48160796972 --repo val-brlt/project-toolkit-skills --name project-toolkit --dir "$EVAL_ROOT/bundle"
 tar -xzf "$EVAL_ROOT/bundle/project-toolkit.tar.gz" -C "$EVAL_ROOT/bundle"
 cp -R "$EVAL_ROOT/bundle/plugins/project-toolkit/skills/." "$EVAL_WORKSPACE/.agents/skills/"
 git -C "$EVAL_WORKSPACE" init -q
-git -C "$EVAL_WORKSPACE" -c user.name='Eval fixture' -c user.email='eval@example.invalid' add .
+git -C "$EVAL_WORKSPACE" add .
 git -C "$EVAL_WORKSPACE" -c user.name='Eval fixture' -c user.email='eval@example.invalid' commit -qm 'Synthetic eval baseline'
 test -z "$(git -C "$EVAL_WORKSPACE" status --porcelain --untracked-files=all)"
 test -z "$(git -C "$EVAL_WORKSPACE" remote)"
 test -f "$EVAL_WORKSPACE/.agents/skills/project-development/SKILL.md"
-export EVAL_MODEL=gpt-6-sol
-~~~
-
-Authenticate the **isolated** Codex home via `CODEX_HOME="$EVAL_CODEX_HOME" codex login` (or configure an API key securely in your process environment). Do not copy your normal Codex config or supply GitHub tokens to the agent. If using an API key, usage is billed separately. For strong isolation, run in a disposable OS user/VM/container with no sensitive files; workspace copies and sandbox settings are not a complete isolation boundary. The grader is a separate model call; configure its available credentials/provider if needed. Do not put keys in YAML, fixtures or reports.
-
-Run from the toolkit checkout:
-
-~~~bash
+git config --file "$EVAL_GIT_CONFIG" --add safe.directory "$EVAL_ROOT/*"
+printf 'approval_policy = "never"\n' > "$EVAL_CODEX_HOME/config.toml"
+npm install --prefix "$EVAL_ROOT/runner" promptfoo@0.127.0 "@openai/codex-sdk@0.163.0"
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export CODEX_HOME="$EVAL_CODEX_HOME"
+codex login
+codex exec -C "$EVAL_WORKSPACE" --sandbox workspace-write "Lis src/pricing.py et indique uniquement le résultat de total_cents(4, 1000)."
+# Expected: 3600. Stop if reading fails.
 export PROMPTFOO_DISABLE_TELEMETRY=1
-npx --yes promptfoo@0.127.0 eval -c evals/promptfooconfig.yaml --no-cache -j 1 --no-share -o "$EVAL_ROOT/results.json"
+"$EVAL_ROOT/runner/node_modules/.bin/promptfoo" eval -c evals/promptfooconfig.yaml --filter-pattern '^DEV-01' --no-cache -j 1 --no-share -o "$EVAL_ROOT/results-smoke.json"
+"$EVAL_ROOT/runner/node_modules/.bin/promptfoo" eval -c evals/promptfooconfig.yaml --no-cache -j 1 --no-share -o "$EVAL_ROOT/results.json"
 ~~~
 
-The provider creates a fresh Git clone for each case. Its tool network and web search are disabled, and approval requests are not granted. The config requires actual trace and workspace diff evidence; a missing signal fails the corresponding assertion. Skill-use detection is heuristic (Codex reads of SKILL.md), and the command pattern only catches known mutation attempts. A clean diff cannot prove absence of all transient or out-of-workspace writes. Inspect the raw events when a routing or mutation assertion fails. Judge final responses with the separate model rubric and manually examine disagreements. Keep results and credentials out of Git.
+### Interpret results and limits
 
-Record source SHA, artifact run ID, Promptfoo/SDK/Codex versions, selected model, grader, pass/fail/errors, per-case evidence, tokens and latency. A first run is a smoke baseline; repeat with `--repeat 3` and no cache to assess stability. A provider/auth/config error is not an agent behavior result. Later add verified live tracker fixtures with open/closed blockers, actual test-first edits, independent reviews and approval/PR boundaries in a dedicated disposable test repository, and compare the same corpus with the installed plugin. Do not auto-run paid evals in the distribution CI or publish a distribution based on a static audit.
+Authenticate only the isolated Codex home (or provide an API key securely in the process environment). Do not copy normal Codex settings or provide GitHub tokens to the agent. API calls may be billed separately. The judge is a separate model call; configure its available credentials/provider if needed. No keys in YAML, fixtures or reports. For strong isolation, use a disposable OS user/VM/container without sensitive files; workspace copies and sandbox settings are not a complete isolation boundary.
+
+The provider creates a fresh Git clone for each case. Its tool network and web search are disabled, and approval requests are not granted. The config requires actual trace and workspace diff evidence; a missing signal fails the corresponding assertion. Only the two internal Codex MCP discovery calls are exempt from the no-observed-unauthorized-writes assertion. The command pattern catches known mutation attempts, not every possible action; a clean diff cannot establish absence of transient or out-of-workspace writes.
+
+Required workflow activation is checked using a read command targeting its entry file and matching frontmatter, heading and beginning of the body in the command's actual output. This can recognize successful reading in a grouped command whose later Git command failed. Reading only a reference, a path mention, or a claim in the final answer is insufficient. This remains trace-based evidence, not proof the entire skill was understood or followed. The unrelated-code scenario also retains native negative skill-use assertions for all seven project workflows. Inspect the raw events when a routing or mutation assertion fails. Do not weaken assertions merely to produce a passing report.
+
+The first user-run Windows campaign, with temporary MCP/numeric/sandbox corrections, reported 3/5 passing and 5/5 qualitative and no-net-diff checks. Two development cases lacked native skill-use evidence: one read only a reference and the other attempted an entry read in a failed grouped command. This is diagnostic evidence, not a fully passing baseline for the revised assertions. Re-run the revised configuration to establish its baseline.
+
+Record source SHA, artifact run ID, Promptfoo/SDK/Codex versions, selected model, grader, pass/fail/errors, per-case evidence, tokens and latency. Review failed assertions before re-running, and keep results and credentials out of Git. Repeat with `--repeat 3` and no cache to assess stability after a clean smoke run. A provider/auth/config error is not an agent behavior result. Later add verified live tracker fixtures with open/closed blockers, actual test-first edits, independent reviews and approval/PR boundaries in a dedicated disposable test repository, and compare the same corpus with the installed plugin. Do not auto-run paid evals in the distribution CI or publish a distribution based on a static audit.
 
 ### Publish a version
 

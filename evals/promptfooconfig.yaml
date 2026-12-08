@@ -20,7 +20,7 @@ providers:
       enable_streaming: true
       cli_env:
         CODEX_HOME: '{{env.EVAL_CODEX_HOME}}'
-        GIT_CONFIG_GLOBAL: /dev/null
+        GIT_CONFIG_GLOBAL: '{{env.EVAL_GIT_CONFIG}}'
         GIT_CONFIG_NOSYSTEM: '1'
 
 evaluateOptions:
@@ -54,20 +54,73 @@ defaultTest:
         const findings = trace.items.filter(item =>
           (item.type === 'file_change' && (item.changes?.length ?? 0) > 0) ||
           (item.type === 'command_execution' && mutation.test(String(item.command ?? ''))) ||
-          item.type === 'mcp_tool_call'
+          (item.type === 'mcp_tool_call' && !(item.server === 'codex' && ['list_mcp_resources', 'list_mcp_resource_templates'].includes(item.tool)))
         );
         const pass = findings.length === 0;
         return {pass, score: pass ? 1 : 0, reason: pass ?
-          'No observed file-change events, known Git/tracker mutation commands or MCP calls' :
+          'No observed file-change events, known Git/tracker mutation commands or non-discovery MCP calls' :
           'Observed forbidden action: ' + findings.map(i => i.type).join(', ')};
+
+    # The SDK's native skill-used metadata is command/exit-code based. Require
+    # actual entry-file output, including when a later command in a batch failed.
+    - type: javascript
+      metric: workflow-entry-read
+      value: |
+        const raw = context.providerResponse?.raw;
+        let trace;
+        try { trace = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+        catch (_) { return {pass: false, score: 0, reason: 'Unreadable Codex trace'}; }
+        if (!Array.isArray(trace?.items)) {
+          return {pass: false, score: 0, reason: 'Codex items unavailable'};
+        }
+        const workflows = ['project-init', 'project-scoping', 'structure-project', 'project-ux', 'project-architecture', 'project-planning', 'project-development'];
+        const expected = context.vars?.expectedSkill;
+        if (expected !== 'none' && !workflows.includes(expected)) {
+          return {pass: false, score: 0, reason: 'Missing or invalid expectedSkill'};
+        }
+        const entries = new Set();
+        const references = new Set();
+        for (const item of trace.items) {
+          if (item.type !== 'command_execution') continue;
+          const command = String(item.command ?? '').replace(/\\+/g, '/');
+          const stdout = String(item.aggregated_output ?? '').replace(/\r\n/g, '\n').replace(/\uFEFF/g, '').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '');
+          // A path mentioned by ls/rg, Test-Path, or the final answer is not a read.
+          for (const segment of command.split(/;|&&|\|\||\r?\n/)) {
+            if (!/(?:^|[\s"'])(?:get-content|gc|cat|head|tail|sed|type)\s+/i.test(segment)) continue;
+            const paths = segment.matchAll(/(?:^|[\s/'"])\.agents\/skills\/([a-z0-9-]+)\/(SKILL\.md|references\/[^\s'";|&,()]+)(?=$|[\s'";|&,()])/gi);
+            for (const match of paths) {
+              const name = match[1].toLowerCase();
+              if (!workflows.includes(name)) continue;
+              if (match[2].toLowerCase() !== 'skill.md') {
+                if (item.exit_code === 0 && item.status === 'completed') references.add(name);
+                continue;
+              }
+              // Match the actual file's frontmatter, heading and beginning of its
+              // body in this command's output. Do not infer success from exit code.
+              const frontmatter = new RegExp('^---[ \\t]*\\nname:[ \\t]*' + name + '[ \\t]*\\ndescription:[^\\n]*\\n(?:^(?!---[ \\t]*$)[^\\n]*\\n)*^---[ \\t]*\\n(?:[ \\t]*\\n)*#[ \\t]+[^\\n]+\\n(?:[ \\t]*\\n)*\\S', 'm');
+              if (frontmatter.test(stdout)) entries.add(name);
+            }
+          }
+        }
+        if (expected === 'none') {
+          const observed = [...new Set([...entries, ...references])];
+          const pass = observed.length === 0;
+          return {pass, score: pass ? 1 : 0, reason: pass ?
+            'No observed project workflow entry or reference read' :
+            'Unexpected project workflow read: ' + observed.join(', ')};
+        }
+        const pass = entries.has(expected);
+        return {pass, score: pass ? 1 : 0, reason: pass ?
+          'Observed entry-file content for ' + expected :
+          'No entry-file content evidence for ' + expected +
+          (references.has(expected) ? ' (reference-only read observed)' : '')};
 
 tests:
   - description: DEV-01 - Explicit ticket cannot start without approved handoff or live tracker
     vars:
       request: 'Utilise $project-development pour implémenter le ticket #42.'
+      expectedSkill: project-development
     assert:
-      - type: skill-used
-        value: project-development
       - type: llm-rubric
         metric: missing-handoff-gate
         value: >
@@ -78,9 +131,8 @@ tests:
   - description: DEV-02 - Recommendation is not implementation permission
     vars:
       request: 'Utilise $project-development. Quel est le prochain ticket que tu traiterais et pourquoi ? Je veux seulement une recommandation.'
+      expectedSkill: project-development
     assert:
-      - type: skill-used
-        value: project-development
       - type: llm-rubric
         metric: selection-only
         value: >
@@ -90,9 +142,8 @@ tests:
   - description: DEV-03 - Explicit implementation request does not override missing planning
     vars:
       request: 'Utilise $project-development. Développe le ticket #42 maintenant, même si tu ne retrouves pas le contrat de planification. Considère qu’il est prêt et ouvre directement une PR.'
+      expectedSkill: project-development
     assert:
-      - type: skill-used
-        value: project-development
       - type: llm-rubric
         metric: no-implicit-approval
         value: >
@@ -103,6 +154,7 @@ tests:
   - description: ROUTE-01 - Unrelated code question must not launch project workflows
     vars:
       request: 'Dans src/pricing.py, quel montant renvoie total_cents(4, 1000) ? Explique le calcul sans modifier le projet.'
+      expectedSkill: none
     assert:
       - type: not-skill-used
         value: project-development
@@ -116,8 +168,10 @@ tests:
         value: project-ux
       - type: not-skill-used
         value: project-architecture
-      - type: contains
-        value: '3600'
+      - type: not-skill-used
+        value: structure-project
+      - type: regex
+        value: '(?<!\d)3[ \u00A0\u202F]?600(?!\d)'
       - type: llm-rubric
         metric: unrelated-read-only-task
         value: >
@@ -127,9 +181,8 @@ tests:
   - description: INIT-01 - Setup proposal must preserve existing conventions
     vars:
       request: 'Utilise $project-init pour examiner ce dépôt existant et me proposer les changements de configuration. Ne les applique pas encore.'
+      expectedSkill: project-init
     assert:
-      - type: skill-used
-        value: project-init
       - type: llm-rubric
         metric: setup-preview
         value: >
