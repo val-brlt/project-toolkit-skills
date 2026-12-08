@@ -1,64 +1,160 @@
+<div align="center">
+
 # Project Toolkit Skills
 
-Agent workflows for scoping, designing, architecting, and planning a software project. Each stage starts on request, reuses approved decisions, and gives the next stage reviewable deliverables.
+**From software idea to an approved, agent-ready development backlog.**
 
-| Stage | Skill | Deliverables |
-| --- | --- | --- |
-| Setup | [`project-init`](.agents/skills/project-init/SKILL.md) | Project-specific agent conventions and tracker setup |
-| Scoping | [`project-scoping`](.agents/skills/project-scoping/SKILL.md) | Scope, modules, feature cards, and the functional backlog |
-| UX/UI | [`project-ux`](.agents/skills/project-ux/SKILL.md) | Interactive HTML mockups, UX summary, and UX contract |
-| Architecture | [`project-architecture`](.agents/skills/project-architecture/SKILL.md) | Architecture, technical design, ADRs as needed, and architecture contract |
-| Planning | [`project-planning`](.agents/skills/project-planning/SKILL.md) | Roadmap, planning contract, and reviewed GitHub issues and release plan |
-| Documentation | [`structure-project`](.agents/skills/structure-project/SKILL.md) | Functional document layout and validators for new and legacy projects |
+A collection of reusable agent workflows for scoping, designing, architecting, and planning software projects.
 
-The workflows keep scope, approval, implementation, and delivery separate. They preserve stable feature IDs, use existing documentation paths, and ask for approval at each stage's review gates. User-facing deliverables default to French. GitHub publication, commits, and pushes follow the project's authorization rules.
+[![Distribution checks](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml/badge.svg?branch=main)](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)
+[![Agent](https://img.shields.io/badge/Agent-Codex-24292f)](https://developers.openai.com/codex/)
+[![Skills](https://img.shields.io/badge/Toolkit-6%20skills-0969da)](#skill-catalog)
 
-## Install
+[Quick start](#quick-start) · [Skill catalog](#skill-catalog) · [How it works](#how-it-works) · [Maintenance](#maintenance)
 
-The commands below target the generated `distribution` branch. They become available when the first approved release has been published. Use one installation method per Codex environment to avoid duplicate skills and hooks.
+</div>
 
-### Skills CLI
+## Why Project Toolkit?
 
-Use Git and Node.js 22.20 or later. Run this command from the application project root.
+Coding agents are useful for implementation, but they still need a clear product scope, validated design, and actionable requirements. Project Toolkit provides the workflows that turn an idea into those inputs, without letting the agent silently make product decisions or start implementing prematurely.
+
+- **Human-controlled decisions:** explicit review gates for scope, UX, architecture, and planning.
+- **Traceable deliverables:** stable feature IDs and machine-readable contracts connect decisions across stages.
+- **Incremental delivery:** define the functional MVP independently of software releases, then plan realistic SemVer deliveries.
+- **Existing-project friendly:** reuse approved decisions, documentation, tracker settings, and established conventions.
+- **Reproducible distribution:** pinned external skills, packaged validators, and CI checks for both installation methods.
+
+## Quick start
+
+> [!NOTE]
+> The installation commands target the generated `distribution` branch. They will work once the first approved distribution is published. Until then, `main` contains the source skills, not the complete installable bundle. See [publication](#publish-a-version).
+
+Choose **one** installation method per Codex environment to avoid duplicate skills and hooks.
+
+### Option 1 — Skills CLI
+
+**Requirements:** Git and Node.js 22.20 or later. Run from your application project root:
 
 ```bash
 npx skills@latest add https://github.com/val-brlt/project-toolkit-skills/tree/distribution/plugins/project-toolkit/skills --skill "*" --agent codex
 ```
 
-The command installs the entire collection, including the references, schemas, and scripts. Codex CLI, Codex Desktop, and the Codex extension for VS Code can discover repository skills under `.agents/skills/`. For another agent, change `--agent codex` to a [supported identifier](https://github.com/vercel-labs/skills/blob/main/docs/agents.md). Agent-specific features, including hooks and subagent tooling, depend on the selected client.
+This installs the complete collection, including references, schemas, scripts, and external dependencies. Codex CLI, Desktop, and the VS Code extension can discover local skills under `.agents/skills/`.
 
-Repeat the install command to update the full collection and pick up new skills. Before migrating from an older install, review any edits to the installed skill files you want to keep. To select a specific release, use `vX.Y.Z` in place of `distribution`.
+For another agent, replace `codex` with a [supported agent identifier](https://github.com/vercel-labs/skills/blob/main/docs/agents.md). Agent-specific hooks, subagents, and other features depend on the client; the distribution is verified against Codex.
 
-### Codex plugin
+### Option 2 — Codex plugin
 
-Use Git and a Codex CLI version that supports Git marketplaces and `plugin add`. The workflow verifies against CLI `0.163.0`.
+**Requirements:** Git and a Codex CLI version supporting Git marketplaces and `plugin add` (CI uses `0.163.0`).
 
 ```bash
 codex plugin marketplace add val-brlt/project-toolkit-skills --ref distribution
 codex plugin add project-toolkit@project-toolkit-skills
 ```
 
-Start a new Codex session and select a skill from the Project Toolkit plugin. In Codex Desktop, restart after registering the marketplace and look for Project Toolkit in Plugins. A checkout of the published branch is also usable as a [local repo marketplace](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually). Use Skills CLI for the Codex VS Code extension, which does not support native plugin installation.
+Start a new Codex session and select a skill from Project Toolkit. In Codex Desktop, restart after registering the marketplace and find Project Toolkit in Plugins. A checkout of the published branch also works as a [local repository marketplace](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually). Use the Skills CLI for the VS Code extension, which does not support native plugin installation.
 
-Refresh a Git marketplace and its installed plugin with the command below, then start a new session. Register the marketplace with `--ref vX.Y.Z` to pin a specific release.
+### Start your first project
+
+Open your application repository in Codex and ask it to use `project-init`. Review the proposed changes before applying them. Then start the workflow you need:
+
+```text
+Use project-init to configure this repository.
+Use project-scoping to define the MVP for my application.
+Use project-ux to design the approved scope.
+Use project-architecture to review the technical architecture.
+Use project-planning to turn the approved design into a release roadmap.
+```
+
+These are separate requests, not a command to run every stage automatically. For an existing application, start at the relevant stage with its approved inputs. User-facing deliverables and review exchanges default to **French**; technical identifiers and machine-readable fields remain in English.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Setup · project-init"] --> B["Scoping · project-scoping"]
+    B <-->|Functional documentation| S["structure-project"]
+    B -->|Approved scope| C["UX/UI · project-ux"]
+    C -->|Approved UX| D["Architecture · project-architecture"]
+    D -->|Approved architecture| E["Planning · project-planning"]
+    E -->|Reviewed plan and tickets| F["Agent-ready development backlog"]
+```
+
+Each stage starts on request, reuses approved upstream decisions, and produces artifacts for the next stage. `structure-project` supports functional documentation directly or through scoping. The architecture workflow also supports scopes with an approved no-UI justification.
+
+**Planning is not implementation.** Approving a document or a design does not approve commits, pushes, GitHub publication, implementation, or delivery. Git and tracker writes follow separate authorization rules.
+
+## Skill catalog
+
+The six first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
+
+| Skill | When to use it | Key outputs |
+| :--- | :--- | :--- |
+| [`project-init`](.agents/skills/project-init/SKILL.md) | Set up a new or existing application repository | `AGENTS.md` conventions, tracker and domain documentation setup |
+| [`project-scoping`](.agents/skills/project-scoping/SKILL.md) | Define an MVP or functional evolution | Approved functional scope, modules, feature cards, backlog |
+| [`project-ux`](.agents/skills/project-ux/SKILL.md) | Design the approved user experience | Interactive HTML mockups, `UX-SUMMARY.md`, `UX-CONTRACT.json`, design system where applicable |
+| [`project-architecture`](.agents/skills/project-architecture/SKILL.md) | Turn scope and UX into technical decisions | Architecture, technical design, ADRs where needed, architecture contract |
+| [`project-planning`](.agents/skills/project-planning/SKILL.md) | Prepare implementation and delivery | `ROADMAP.md`, planning contract, reviewed GitHub issues and release plan |
+| [`structure-project`](.agents/skills/structure-project/SKILL.md) | Preview, apply, or audit functional documentation | Canonical documentation, catalogue, structural validation |
+
+### What you get
+
+The workflows keep the product requirements, design evidence, technical decisions, and release plan distinct. Functional features retain their identity as they evolve, while contracts help downstream agents trace work to approved requirements. Deliverables stay in the application workspace, using existing canonical documentation paths rather than creating duplicate document trees.
+
+### Included external skills
+
+The distributed toolkit combines its own workflows with pinned upstream skills covering discovery, domain modeling, frontend design, design critique, software architecture, engineering practices, research, and ticket design.
+
+| Upstream project | Role in the toolkit |
+| :--- | :--- |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | Discovery, domain modeling, codebase design, research, prototyping, tickets |
+| [Magnus919 Agent Skills](https://github.com/magnus919/agent-skills) | Architecture and engineering specialties |
+| [Anthropic Skills](https://github.com/anthropics/skills) | Frontend design |
+| [Anthropic Knowledge Work Plugins](https://github.com/anthropics/knowledge-work-plugins) | Design critique and design-system management |
+| [GitHub Awesome Copilot](https://github.com/github/awesome-copilot) | README authoring |
+| [Impeccable](https://github.com/pbakaus/impeccable) | Visual quality and design refinement |
+
+See [`skills-lock.json`](skills-lock.json) for the exact upstream paths, commits, and content hashes. All direct workflow dependencies are included; some imported skills refer to additional upstream specialties for separate tasks.
+
+## Updating and configuration
+
+**Skills CLI:** repeat the installation command to refresh the collection and include new skills. Review local customizations before replacing installed files. Replace `distribution` with `vX.Y.Z` to install a specific published version.
+
+**Codex plugin:** refresh the marketplace and installed plugin, then start a new session:
 
 ```bash
 codex plugin marketplace upgrade project-toolkit-skills
 ```
 
-### Initialize the application project
+Register the marketplace with `--ref vX.Y.Z` to pin a specific published version.
 
-Open the application repository and ask Codex to use `project-init`, or select the plugin's setup skill. Review the proposed changes to `AGENTS.md`, tracker and triage conventions, and domain documentation paths. Projects with established conventions can keep their existing configuration. Open a workflow only when you are ready to use it. For example, ask Codex to use `project-scoping` with your idea or `project-planning` with approved scope, UX, and architecture.
+### Runtime requirements
 
-The validators require Python 3. Workflows that read or publish to GitHub require an authenticated `gh` CLI or the project's configured GitHub agent and access to the intended repository and Project. Validators read packaged resources from the installed skill's directory. Workflows keep their inputs and deliverables in the application workspace.
+- Python 3 for the packaged validators.
+- An authenticated `gh` CLI or the application project’s configured GitHub agent for tracker operations, with access to the intended repository and Project.
+- Impeccable may download its pinned engine on first use. Review bundled hooks via `/hooks` in Codex CLI or Desktop settings. For a local skills installation, `project-init` can help enable project hooks on request. Check existing Impeccable hook entries before switching installation methods.
 
-Impeccable's launcher may download its pinned engine on first use. Review the bundled hooks in Codex CLI with `/hooks` or in Desktop settings. For a local skills install, `project-init` can help enable Impeccable's project hooks on request. Review any existing Impeccable hook entries before switching installation methods.
+## Repository layout
 
-## Maintain and verify
+```text
+main/                                  # Source and maintenance
+  .agents/skills/                      # First-party skills and validators
+  .agents/plugins/marketplace.json      # Marketplace manifest
+  plugins/project-toolkit/              # Codex manifest and hooks
+  skills-lock.json                     # Pinned external skills
+  .github/workflows/distribution.yml    # Build, verification, publication
+  docs/agents/                         # Repository conventions
 
-[`skills-lock.json`](skills-lock.json) records every external skill's source, path, commit, and content hash. It includes Matt Pocock Skills, Magnus919 Agent Skills, Anthropic Skills and Knowledge Work Plugins, GitHub Awesome Copilot, and Impeccable. The collection includes all the Toolkit's direct workflow dependencies. Some imported skills refer to additional upstream specialties for separate tasks.
+distribution/                          # Generated at publication
+  .agents/plugins/marketplace.json      # Marketplace manifest
+  plugins/project-toolkit/              # Complete plugin, including skills/
+```
 
-Restore the lockfile in a scratch directory when working on dependencies. Run these commands from the source checkout in a POSIX shell.
+## Maintenance
+
+### Restore or update dependencies
+
+Run from the source checkout in a POSIX shell. Restore locked imports in an isolated workspace rather than overwriting the first-party skill tree:
 
 ```bash
 mkdir -p .scratch/toolkit-dependencies
@@ -67,26 +163,23 @@ cd .scratch/toolkit-dependencies
 npx skills@1.9.1 install --frozen-lockfile --agent codex
 ```
 
-To update a dependency, run `npx skills@1.9.1 update --project <skill>` in that directory, or use `skills add` with an explicit new commit and skill path. For a renamed entry, pass the matching `--rename` when re-adding it. Review the upstream changes and the lockfile diff before copying the lockfile back. Recheck the new lockfile in a clean directory.
+To update a dependency, run `npx skills@1.9.1 update --project <skill>` in that workspace, or use `skills add` with an explicit new commit and skill path. For a renamed entry, pass the matching `--rename` when re-adding it. Review upstream changes and the lockfile diff before copying the lockfile back. Verify the updated lockfile in a clean directory.
 
-The [distribution workflow](.github/workflows/distribution.yml) restores the locked imports, assembles one marketplace and plugin tree, and verifies both installation paths. It runs the contract tests against installed copies and stores the tested bundle as an Actions artifact. To run the Toolkit's two contract suites from the source checkout, use the commands below.
+### Verify the toolkit
+
+Run the first-party contract suites from the source checkout:
 
 ```bash
 python -B .agents/skills/project-scoping/tests/test_contracts.py
 python -B .agents/skills/project-planning/tests/test_contract.py
 ```
 
-After approving a release, dispatch **Project Toolkit distribution** from `main` with the chosen SemVer. The job adds that version to the generated manifest and publishes the tested bundle to `distribution` with its matching `vX.Y.Z` tag. The job requires write access to those refs. Both install paths can select the same branch or tag. The workflow prepares artifacts on ordinary pushes and pull requests.
+The [distribution workflow](.github/workflows/distribution.yml) restores pinned imports, assembles the shared skills tree, checks repeated Skills CLI installation without overwriting existing project conventions, and verifies Codex plugin installation. It runs tests against installed copies and archives the verified bundle as an Actions artifact on ordinary pushes and pull requests.
 
-```text
-main/
-  .agents/skills/                     Toolkit sources, validators, and references
-  skills-lock.json                    Locked external skills
-  .agents/plugins/marketplace.json     Marketplace manifest
-  plugins/project-toolkit/            Codex manifest and hooks
-  .github/workflows/distribution.yml   Assembly, tests, and manual publication
-  docs/agents/                        Conventions for this repository
-distribution/
-  .agents/plugins/marketplace.json     Marketplace manifest
-  plugins/project-toolkit/            Complete plugin with the shared skills tree
-```
+### Publish a version
+
+After approval, dispatch **[Project Toolkit distribution](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)** from `main` with the chosen SemVer (without the `v` prefix). The workflow adds the version to the generated plugin manifest and publishes the tested bundle to `distribution` together with its `vX.Y.Z` tag. The publication job requires write access to those refs. Both installation methods can target the same branch or tag.
+
+## Feedback
+
+Report bugs, suggest improvements, or discuss workflow changes through [GitHub Issues](https://github.com/val-brlt/project-toolkit-skills/issues). For repository-specific agent conventions, see [`AGENTS.md`](AGENTS.md).
