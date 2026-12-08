@@ -38,7 +38,7 @@ Maintain resumable state under `.scratch/project-scoping/<project-slug>/<scope-i
 1. State the **functional objective**, scope ID and approved starting baseline in French; distinguish any already-approved delivery context.
 2. For a new MVP, define the global functional objective and success criteria. For an evolution, **focus on the delta**: capabilities, changed rules, carryovers, dependencies and exclusions. Do not reopen accepted decisions without an authorized revision. Release partitioning alone requires no new interview.
 3. Follow the `grilling` skill instructions for focused discovery and the `domain-modeling` instructions for vocabulary/decision modeling, using the Codex-compatible procedure above. Update glossary and justified ADRs only when appropriate. Do not force a fixed questionnaire or re-ask already answered questions.
-4. Keep cross-phase UX/architecture/implementation questions in a deferred list. Let the user stop an interview and declare coverage *partial* rather than pretending completeness.
+4. Keep cross-phase UX/architecture/implementation questions in a deferred list. Let the user stop an interview and declare coverage *partial* rather than pretending completeness. Clarify material ambiguity in approved behavior through observable examples: the relevant actor or starting state, action or event, expected outcome and meaningful rejection/failure or boundary cases. Focus on business behavior; defer test frameworks, implementation details and UI design to their owning phases. Reuse existing approved criteria instead of reopening unaffected scope.
 
 ### 2. Functional summary and approval gate
 
@@ -48,6 +48,7 @@ Update `.scratch/project-scoping/<project-slug>/<scope-id>/scoping-summary.md` c
 - Changes **relative to existing behavior**, and features entirely new to the product.
 - Explicitly approved decisions, candidate proposals, rejected items and unresolved issues, with provenance.
 - MVP/change inclusions, exclusions, deferred/future work and user-verified dependencies; release assignments remain optional.
+- Observable functional acceptance criteria tied to the relevant requirement or business rule, covering the meaningful success, failure and boundary scenarios established during discovery. Use Given/When/Then only when it improves clarity; do not mandate a format, exhaustive test matrices or arbitrary numeric thresholds. Keep unsupported behaviors and consequential unanswered criteria explicitly proposed or unresolved until approved.
 - Delivery assumptions **marked as assumptions**; coverage assessment (*complete* or *partial*).
 
 Keep this snapshot in its source language. Show it in French and request **explicit approval**. Approval of the summary does not approve proposed or unresolved requirements. Iterate on correction. Do not proceed without approval.
