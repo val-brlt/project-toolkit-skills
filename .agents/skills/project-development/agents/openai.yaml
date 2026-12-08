@@ -1,0 +1,7 @@
+interface:
+  display_name: "Project Development"
+  short_description: "Implement one approved ticket"
+  default_prompt: "Develop the selected approved ticket."
+policy:
+  allow_implicit_invocation: false
+

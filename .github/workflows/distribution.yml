@@ -80,6 +80,7 @@ jobs:
           done
           python -B .agents/skills/project-scoping/tests/test_contracts.py
           python -B .agents/skills/project-planning/tests/test_contract.py
+          python -B .agents/skills/project-development/tests/test_context.py
           python -B .agents/skills/backend-engineering/scripts/test_n1_query_spotter.py
       - name: Install the same package as a Codex plugin
         shell: bash
@@ -94,6 +95,7 @@ jobs:
           grep -F 'project-toolkit:project-init' prompt.json >/dev/null
           python -B "$installed/skills/project-scoping/tests/test_contracts.py"
           python -B "$installed/skills/project-planning/tests/test_contract.py"
+          python -B "$installed/skills/project-development/tests/test_context.py"
       - name: Archive the tested package
         run: tar -C "$BUNDLE_DIR" -czf "$RUNNER_TEMP/project-toolkit.tar.gz" .agents plugins
       - uses: actions/upload-artifact@v7

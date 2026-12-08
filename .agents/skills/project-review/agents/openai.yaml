@@ -1,0 +1,7 @@
+interface:
+  display_name: "Project Review"
+  short_description: "Independently verify ticket changes"
+  default_prompt: "Review the selected ticket against approved requirements."
+policy:
+  allow_implicit_invocation: false
+

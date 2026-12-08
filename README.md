@@ -2,13 +2,13 @@
 
 # Project Toolkit Skills
 
-**From software idea to an approved, agent-ready development backlog.**
+**From software idea to verified, human-governed ticket implementation.**
 
-A collection of reusable agent workflows for scoping, designing, architecting, and planning software projects.
+A collection of reusable agent workflows for scoping, designing, architecting, planning, implementing, and reviewing software projects.
 
 [![Distribution checks](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml/badge.svg?branch=main)](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)
 [![Agent](https://img.shields.io/badge/Agent-Codex-24292f)](https://developers.openai.com/codex/)
-[![Skills](https://img.shields.io/badge/Toolkit-6%20skills-0969da)](#skill-catalog)
+[![Skills](https://img.shields.io/badge/Toolkit-9%20skills-0969da)](#skill-catalog)
 
 [Quick start](#quick-start) · [Skill catalog](#skill-catalog) · [How it works](#how-it-works) · [Maintenance](#maintenance)
 
@@ -64,6 +64,9 @@ Use project-scoping to define the MVP for my application.
 Use project-ux to design the approved scope.
 Use project-architecture to review the technical architecture.
 Use project-planning to turn the approved design into a release roadmap.
+Use project-bootstrap to prepare the development harness.
+Use project-development to implement approved GitHub issue #42.
+Use project-review to independently review issue #42.
 ```
 
 These are separate requests, not a command to run every stage automatically. For an existing application, start at the relevant stage with its approved inputs. User-facing deliverables and review exchanges default to **French**; technical identifiers and machine-readable fields remain in English.
@@ -77,7 +80,10 @@ flowchart TD
     B -->|Approved scope| C["UX/UI · project-ux"]
     C -->|Approved UX| D["Architecture · project-architecture"]
     D -->|Approved architecture| E["Planning · project-planning"]
-    E -->|Reviewed plan and tickets| F["Agent-ready development backlog"]
+    E -->|Reviewed plan and tickets| F["Bootstrap · project-bootstrap"]
+    F --> G["Implement one ticket · project-development"]
+    G <-->|Review and bounded repair| H["Review · project-review"]
+    H --> I["Verified local changes · human integration gate"]
 ```
 
 Each stage starts on request, reuses approved upstream decisions, and produces artifacts for the next stage. `structure-project` supports functional documentation directly or through scoping. The architecture workflow also supports scopes with an approved no-UI justification.
@@ -86,7 +92,7 @@ Each stage starts on request, reuses approved upstream decisions, and produces a
 
 ## Skill catalog
 
-The six first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
+The nine first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
 
 | Skill | When to use it | Key outputs |
 | :--- | :--- | :--- |
@@ -95,7 +101,16 @@ The six first-party skills live in [`.agents/skills/`](.agents/skills/). Each sk
 | [`project-ux`](.agents/skills/project-ux/SKILL.md) | Design the approved user experience | Interactive HTML mockups, `UX-SUMMARY.md`, `UX-CONTRACT.json`, design system where applicable |
 | [`project-architecture`](.agents/skills/project-architecture/SKILL.md) | Turn scope and UX into technical decisions | Architecture, technical design, ADRs where needed, architecture contract |
 | [`project-planning`](.agents/skills/project-planning/SKILL.md) | Prepare implementation and delivery | `ROADMAP.md`, planning contract, reviewed GitHub issues and release plan |
+| [`project-bootstrap`](.agents/skills/project-bootstrap/SKILL.md) | Prepare or audit the development harness | Reproducible commands, test environment, verification evidence |
+| [`project-development`](.agents/skills/project-development/SKILL.md) | Implement one explicitly approved ticket | Local ticket context, scoped changes, tests, review evidence |
+| [`project-review`](.agents/skills/project-review/SKILL.md) | Independently review a ticket | Acceptance traceability, findings and verdict |
 | [`structure-project`](.agents/skills/structure-project/SKILL.md) | Preview, apply, or audit functional documentation | Canonical documentation, catalogue, structural validation |
+
+### Development workflow
+
+Invoke `project-development` in the same Codex chat used for the planning skills, with an approved issue number or ticket key. It checks the existing planning contract and source digests, then verifies live tracker readiness. It uses test-first implementation and may delegate exploration or coding to native subagents; a fresh reviewer is required for verification. If delegation is unavailable, invoke `project-review` from a separate session that did not implement the ticket. The bundled context script is read-only and does not prove remote readiness. `project-bootstrap` is optional when an existing application already has a verified harness. Foundation tickets can establish missing checks under the development workflow.
+
+This first development workflow is intentionally sequential: one ticket, no custom agent configuration, no automatic commits, pushes, issue closure, release or deployment. Separate authorization is required for Git and tracker writes. Release orchestration and parallel execution are future work.
 
 ### What you get
 
@@ -172,6 +187,7 @@ Run the first-party contract suites from the source checkout:
 ```bash
 python -B .agents/skills/project-scoping/tests/test_contracts.py
 python -B .agents/skills/project-planning/tests/test_contract.py
+python -B .agents/skills/project-development/tests/test_context.py
 ```
 
 The [distribution workflow](.github/workflows/distribution.yml) restores pinned imports, assembles the shared skills tree, checks repeated Skills CLI installation without overwriting existing project conventions, and verifies Codex plugin installation. It runs tests against installed copies and archives the verified bundle as an Actions artifact on ordinary pushes and pull requests.

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Project Bootstrap"
+  short_description: "Prepare the development harness"
+  default_prompt: "Prepare or audit the approved development environment."
+policy:
+  allow_implicit_invocation: false
+

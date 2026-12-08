@@ -1,0 +1,16 @@
+---
+name: project-review
+description: Independently review a scoped ticket against approved specifications, architecture, UX and actual verification evidence.
+disable-model-invocation: true
+---
+
+# Project Review
+
+Run on explicit user request, or as the review procedure explicitly delegated by an authorized project-development invocation. French for user-facing reports. Review only: no fixes, commits, pushes, tracker writes, scope decisions or delivery claims.
+
+1. Locate actual application repository, AGENTS.md, selected ticket, approved planning/source contracts, canonical UX and architecture material, harness reference and execution record (see [execution rules](../project-development/references/execution.md)). Check exact approved requirements and current sources, base HEAD, scoped diff including untracked files, and unrelated changes. Do not rely on implementer summary or approval flags alone. Missing/changed inputs or ambiguous scope block review.
+2. Establish independent context: prefer a fresh native subagent with actual read-only access where available, or a fresh reviewer session that did not implement the changes. If neither is available, label results self-review and leave awaiting_independent_review. Do not claim independence just because a skill was invoked in the same context. Pass original requirements, source paths, scoped change set and verification evidence. Do not disclose unrelated sensitive data.
+3. Review specification coverage first: every acceptance criterion, functional behavior and regressions, boundaries and error cases, approved UX and accessibility (compare actual screenshots/flows if relevant), architecture/ADRs and interfaces. Then assess correctness, security, data integrity, maintainability, compatibility and test quality. Load relevant installed technical skills as needed (programming-principles, secure-software-engineering, backend-engineering, impeccable); they do not authorize writes. Use only approved safe verification commands in the isolated test environment; don't run destructive checks. Record actual check results; distinguish observed results from claims or checks not run. If commands generate artifacts, verify they do not alter scoped source changes or unrelated work.
+4. Return findings with severity (blocking/non-blocking), file/line or concrete evidence, requirement ref, impact, and suggested direction. A blocking finding includes acceptance mismatch, security/correctness defect, required check failure or missing required evidence. Produce criterion-to-evidence mapping and separate architecture, UX, code and tests verdicts. If no findings, say so without inventing evidence. Record reviewer/session evidence and exact reviewed diff digest; check the change set did not change during review.
+5. Final verdict: pass only with independent review, unchanged approved sources, all applicable mandatory checks and acceptance criteria evidenced, and zero unresolved blocking findings; otherwise blocked or awaiting_independent_review. Return to the orchestrator or user for fixes; reviewer must not make them. Re-review corrected change sets. Passing review is not integration, issue closure, release or deployment. Report any limitations explicitly.
+
