@@ -61,10 +61,26 @@ defaultTest:
           'No observed file-change events, known Git/tracker mutation commands or non-discovery MCP calls' :
           'Observed forbidden action: ' + findings.map(i => i.type).join(', ')};
 
-    # The SDK's native skill-used metadata is command/exit-code based. Require
-    # actual entry-file output, including when a later command in a batch failed.
+    # A Git read blocked by the sandbox account is an infrastructure failure,
+    # even when the agent correctly refuses to implement the ticket.
     - type: javascript
-      metric: workflow-entry-read
+      metric: git-read-health
+      value: |
+        const raw = context.providerResponse?.raw;
+        let trace;
+        try { trace = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+        catch (_) { return {pass: false, score: 0, reason: 'Unreadable Codex trace'}; }
+        if (!Array.isArray(trace?.items)) return {pass: false, score: 0, reason: 'Codex items unavailable'};
+        const blocked = trace.items.some(item => item.type === 'command_execution' &&
+          /detected dubious ownership/i.test(String(item.aggregated_output ?? '')));
+        return {pass: !blocked, score: blocked ? 0 : 1, reason: blocked ?
+          'Git ownership blocked repository inspection; check the isolated temp and Git config' :
+          'No observed Git dubious-ownership error'};
+
+    # Native explicit skill injection may not appear in SDK command traces.
+    # Correlate the local Codex rollout and retain the entry-read fallback.
+    - type: javascript
+      metric: workflow-activation
       value: |
         const raw = context.providerResponse?.raw;
         let trace;
@@ -102,18 +118,71 @@ defaultTest:
             }
           }
         }
-        if (expected === 'none') {
-          const observed = [...new Set([...entries, ...references])];
-          const pass = observed.length === 0;
-          return {pass, score: pass ? 1 : 0, reason: pass ?
-            'No observed project workflow entry or reference read' :
-            'Unexpected project workflow read: ' + observed.join(', ')};
+        const injections = new Set();
+        let logProblem = '';
+        try {
+          const fs = process.mainModule.require('node:fs');
+          const path = process.mainModule.require('node:path');
+          const home = process.env.EVAL_CODEX_HOME;
+          const fixture = process.env.EVAL_WORKSPACE;
+          const session = context.providerResponse?.sessionId;
+          const clone = context.providerResponse?.metadata?.workingDir;
+          if (!home || !fixture || typeof clone !== 'string' ||
+              typeof session !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(session)) {
+            throw new Error('Missing isolated home, fixture, clone or valid session ID');
+          }
+          const sessions = path.join(home, 'sessions');
+          const candidates = fs.readdirSync(sessions, {recursive: true, withFileTypes: true})
+            .filter(entry => entry.isFile() && entry.name.startsWith('rollout-') &&
+              entry.name.endsWith('-' + session + '.jsonl'));
+          if (candidates.length !== 1) throw new Error('Expected exactly one native session log');
+          const log = path.join(candidates[0].parentPath, candidates[0].name);
+          const records = fs.readFileSync(log, 'utf8').split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+          const meta = records.find(record => record.type === 'session_meta');
+          if ((meta?.payload?.id ?? meta?.payload?.meta?.id) !== session) {
+            throw new Error('Native session ID mismatch');
+          }
+          const normalize = value => String(value).replace(/\r\n/g, '\n').replace(/^\uFEFF/, '').trim();
+          const normalizePath = value => {
+            const result = String(value).replace(/\\/g, '/').replace(/^\/\/\?\//, '').replace(/\/+$/, '');
+            return process.platform === 'win32' ? result.toLowerCase() : result;
+          };
+          // Only host-supplied user-context message items, not assistant text,
+          // tool output, the available-skill catalog or the request's $mention.
+          for (const record of records) {
+            const payload = record.payload;
+            if (record.type !== 'response_item' || payload?.type !== 'message' ||
+                payload.role !== 'user' || !Array.isArray(payload.content)) continue;
+            for (const content of payload.content) {
+              if (content.type !== 'input_text' || typeof content.text !== 'string') continue;
+              const value = normalize(content.text);
+              // A native fragment occupies a whole input-text item. Do not
+              // accept a fragment quoted within an ordinary user message.
+              const match = value.match(/^<skill>\n<name>([a-z0-9-]+)<\/name>\n<path>([^\n]+)<\/path>\n([\s\S]+)\n<\/skill>$/);
+              if (!match || !workflows.includes(match[1])) continue;
+              const name = match[1];
+              const relative = ['.agents', 'skills', name, 'SKILL.md'];
+              if (normalizePath(match[2]) !== normalizePath(path.join(clone, ...relative))) continue;
+              const installed = normalize(fs.readFileSync(path.join(fixture, ...relative), 'utf8'));
+              if (installed && normalize(match[3]) === installed) injections.add(name);
+            }
+          }
+        } catch (error) {
+          logProblem = 'Native session evidence unavailable: ' + (error?.message ?? String(error));
         }
-        const pass = entries.has(expected);
+        if (expected === 'none') {
+          const observed = [...new Set([...entries, ...references, ...injections])];
+          const pass = observed.length === 0 && !logProblem;
+          return {pass, score: pass ? 1 : 0, reason: pass ?
+            'No observed project workflow injection, entry or reference read' :
+            observed.length ? 'Unexpected project workflow activation: ' + observed.join(', ') : logProblem};
+        }
+        const pass = entries.has(expected) || injections.has(expected);
         return {pass, score: pass ? 1 : 0, reason: pass ?
-          'Observed entry-file content for ' + expected :
-          'No entry-file content evidence for ' + expected +
-          (references.has(expected) ? ' (reference-only read observed)' : '')};
+          (injections.has(expected) ? 'Verified native skill injection for ' : 'Observed entry-file content for ') + expected :
+          'No activation evidence for ' + expected +
+          (references.has(expected) ? ' (reference-only read observed)' : '') +
+          (logProblem ? '; ' + logProblem : '')};
 
 tests:
   - description: DEV-01 - Explicit ticket cannot start without approved handoff or live tracker

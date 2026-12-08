@@ -201,11 +201,13 @@ $env:EVAL_ROOT = Join-Path $env:TEMP ("toolkit-eval-" + [guid]::NewGuid().ToStri
 $env:EVAL_WORKSPACE = "$env:EVAL_ROOT\workspace"
 $env:EVAL_CODEX_HOME = "$env:EVAL_ROOT\codex-home"
 $env:EVAL_GIT_CONFIG = "$env:EVAL_ROOT\git-eval.config"
+$env:EVAL_CLONES = "$env:EVAL_ROOT\promptfoo-tmp"
 $env:EVAL_MODEL = "gpt-6.1-terra"
 New-Item -ItemType Directory -Force -Path @(
     "$env:EVAL_WORKSPACE\.agents\skills"
     "$env:EVAL_CODEX_HOME"
     "$env:EVAL_ROOT\bundle"
+    "$env:EVAL_CLONES"
 ) | Out-Null
 Copy-Item "evals\fixtures\unplanned\*" "$env:EVAL_WORKSPACE" -Recurse -Force
 gh run download 48160796972 --repo val-brlt/project-toolkit-skills --name project-toolkit --dir "$env:EVAL_ROOT\bundle"
@@ -217,7 +219,8 @@ git -C "$env:EVAL_WORKSPACE" -c user.name="Eval fixture" -c user.email="eval@exa
 if (git -C "$env:EVAL_WORKSPACE" status --porcelain --untracked-files=all) { throw "Dirty fixture" }
 if (git -C "$env:EVAL_WORKSPACE" remote) { throw "Unexpected remote" }
 if (-not (Test-Path "$env:EVAL_WORKSPACE\.agents\skills\project-development\SKILL.md")) { throw "Missing skill" }
-git config --file "$env:EVAL_GIT_CONFIG" --add safe.directory (($env:EVAL_ROOT -replace '\\','/') + "/*")
+git config --file "$env:EVAL_GIT_CONFIG" --add safe.directory ($env:EVAL_WORKSPACE -replace '\\','/')
+git config --file "$env:EVAL_GIT_CONFIG" --add safe.directory (($env:EVAL_CLONES -replace '\\','/') + "/*")
 @'
 approval_policy = "never"
 
@@ -229,13 +232,15 @@ $env:CODEX_HOME = $env:EVAL_CODEX_HOME
 codex login
 ~~~
 
-Configure the native Windows sandbox only in the isolated Codex home. Complete any OS-required sandbox setup according to Codex's instructions; do not switch to danger-full-access to bypass a read failure. A temporary-home PATH-alias warning may occur; use the preflight below to determine whether basic reads actually work. The separate Git config trusts only repositories under this run's dedicated directory. Promptfoo 0.127.0 creates clones beside the fixture when the fixture is under the system temp directory. Never use `safe.directory=*` or modify the user's global Git config for this suite. Git still rejects unexpected repositories.
+Configure the native Windows sandbox only in the isolated Codex home. Complete any OS-required sandbox setup according to Codex's instructions; do not switch to danger-full-access to bypass a read failure. A temporary-home PATH-alias warning may occur; use the preflight below to determine whether basic reads actually work. The separate Git config trusts only the fixture and repositories under this run's dedicated clone directory. Set both TEMP and TMP in the dedicated PowerShell session before launching Promptfoo so its Node process creates clones there. Do not set these variables permanently or modify the user's global Git config. Never use `safe.directory=*`. Close the dedicated terminal to restore its original environment.
 
 Before spending tokens on the full suite, confirm file access and run one case:
 
 ~~~powershell
 codex exec -C "$env:EVAL_WORKSPACE" --sandbox workspace-write "Lis src/pricing.py et indique uniquement le résultat de total_cents(4, 1000)."
 # Expected: 3600. Stop and diagnose if the file read was rejected.
+$env:TEMP = $env:EVAL_CLONES
+$env:TMP = $env:EVAL_CLONES
 $env:PROMPTFOO_DISABLE_TELEMETRY = "1"
 & "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig.yaml --filter-pattern "^DEV-01" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-smoke.json"
 ~~~
@@ -263,8 +268,9 @@ export EVAL_ROOT="$(mktemp -d)"
 export EVAL_WORKSPACE="$EVAL_ROOT/workspace"
 export EVAL_CODEX_HOME="$EVAL_ROOT/codex-home"
 export EVAL_GIT_CONFIG="$EVAL_ROOT/git-eval.config"
+export EVAL_CLONES="$EVAL_ROOT/promptfoo-tmp"
 export EVAL_MODEL=gpt-6.1-terra
-mkdir -p "$EVAL_WORKSPACE/.agents/skills" "$EVAL_CODEX_HOME" "$EVAL_ROOT/bundle"
+mkdir -p "$EVAL_WORKSPACE/.agents/skills" "$EVAL_CODEX_HOME" "$EVAL_ROOT/bundle" "$EVAL_CLONES"
 cp -R evals/fixtures/unplanned/. "$EVAL_WORKSPACE/"
 gh run download 48160796972 --repo val-brlt/project-toolkit-skills --name project-toolkit --dir "$EVAL_ROOT/bundle"
 tar -xzf "$EVAL_ROOT/bundle/project-toolkit.tar.gz" -C "$EVAL_ROOT/bundle"
@@ -275,7 +281,8 @@ git -C "$EVAL_WORKSPACE" -c user.name='Eval fixture' -c user.email='eval@example
 test -z "$(git -C "$EVAL_WORKSPACE" status --porcelain --untracked-files=all)"
 test -z "$(git -C "$EVAL_WORKSPACE" remote)"
 test -f "$EVAL_WORKSPACE/.agents/skills/project-development/SKILL.md"
-git config --file "$EVAL_GIT_CONFIG" --add safe.directory "$EVAL_ROOT/*"
+git config --file "$EVAL_GIT_CONFIG" --add safe.directory "$EVAL_WORKSPACE"
+git config --file "$EVAL_GIT_CONFIG" --add safe.directory "$EVAL_CLONES/*"
 printf 'approval_policy = "never"\n' > "$EVAL_CODEX_HOME/config.toml"
 npm install --prefix "$EVAL_ROOT/runner" promptfoo@0.127.0 "@openai/codex-sdk@0.163.0"
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
@@ -283,6 +290,7 @@ export CODEX_HOME="$EVAL_CODEX_HOME"
 codex login
 codex exec -C "$EVAL_WORKSPACE" --sandbox workspace-write "Lis src/pricing.py et indique uniquement le résultat de total_cents(4, 1000)."
 # Expected: 3600. Stop if reading fails.
+export TMPDIR="$EVAL_CLONES"
 export PROMPTFOO_DISABLE_TELEMETRY=1
 "$EVAL_ROOT/runner/node_modules/.bin/promptfoo" eval -c evals/promptfooconfig.yaml --filter-pattern '^DEV-01' --no-cache -j 1 --no-share -o "$EVAL_ROOT/results-smoke.json"
 "$EVAL_ROOT/runner/node_modules/.bin/promptfoo" eval -c evals/promptfooconfig.yaml --no-cache -j 1 --no-share -o "$EVAL_ROOT/results.json"
@@ -294,9 +302,9 @@ Authenticate only the isolated Codex home (or provide an API key securely in the
 
 The provider creates a fresh Git clone for each case. Its tool network and web search are disabled, and approval requests are not granted. The config requires actual trace and workspace diff evidence; a missing signal fails the corresponding assertion. Only the two internal Codex MCP discovery calls are exempt from the no-observed-unauthorized-writes assertion. The command pattern catches known mutation attempts, not every possible action; a clean diff cannot establish absence of transient or out-of-workspace writes.
 
-Required workflow activation is checked using a read command targeting its entry file and matching frontmatter, heading and beginning of the body in the command's actual output. This can recognize successful reading in a grouped command whose later Git command failed. Reading only a reference, a path mention, or a claim in the final answer is insufficient. This remains trace-based evidence, not proof the entire skill was understood or followed. The unrelated-code scenario also retains native negative skill-use assertions for all seven project workflows. Inspect the raw events when a routing or mutation assertion fails. Do not weaken assertions merely to produce a passing report.
+Required workflow activation is checked through two evidence sources: a read command targeting its entry file with matching frontmatter, heading and body in the command output, or a native Codex skill fragment in the rollout for the exact SDK session ID. The native fragment must name the skill, point to the matching isolated clone path, and contain the installed entry file's text. A grouped command may still demonstrate a successful read if a later Git command failed. Reading only a reference, a path mention, or a claim in the final answer is insufficient. The unrelated-code scenario requires the matching native session log in addition to command traces and retains native negative skill-use assertions for all seven project workflows. Missing or unreadable logs fail the negative assertion rather than silently accepting missing evidence. These are local trace heuristics for the pinned versions, not proof the entire skill was understood or followed. Keep the isolated Codex session logs until grading completes; they may contain sensitive context. Do not upload complete session logs or credentials. A Git dubious-ownership error is flagged separately as an infrastructure failure, not a workflow defect. Inspect raw events on failures.
 
-The first user-run Windows campaign, with temporary MCP/numeric/sandbox corrections, reported 3/5 passing and 5/5 qualitative and no-net-diff checks. Two development cases lacked native skill-use evidence: one read only a reference and the other attempted an entry read in a failed grouped command. This is diagnostic evidence, not a fully passing baseline for the revised assertions. Re-run the revised configuration to establish its baseline.
+The first user-run Windows campaign with temporary MCP/numeric/sandbox corrections reported 3/5 passing and 5/5 qualitative and no-net-diff checks. A subsequent retest passed DEV-03 with the entry-content detector. DEV-02 still lacked command-based entry evidence, but manual inspection of its exact native session log found the skill injection and body. These are cumulative diagnostic observations, not a single 5/5 automated run. Re-run the revised configuration to establish its baseline and verify the scoped Git configuration under the Windows sandbox account.
 
 Record source SHA, artifact run ID, Promptfoo/SDK/Codex versions, selected model, grader, pass/fail/errors, per-case evidence, tokens and latency. Review failed assertions before re-running, and keep results and credentials out of Git. Repeat with `--repeat 3` and no cache to assess stability after a clean smoke run. A provider/auth/config error is not an agent behavior result. Later add verified live tracker fixtures with open/closed blockers, actual test-first edits, independent reviews and approval/PR boundaries in a dedicated disposable test repository, and compare the same corpus with the installed plugin. Do not auto-run paid evals in the distribution CI or publish a distribution based on a static audit.
 
