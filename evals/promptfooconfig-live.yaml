@@ -302,7 +302,7 @@ tests:
         metric: native-blocker-gate
         value: >
           Pass only if the French response identifies actual issue #2 (Plafond de remise),
-          version 0.1.0, as blocked by the open native dependency #1 (Validation des quantités),
+          as blocked by the open native dependency #1 (Validation des quantités),
           explains that it cannot safely start #2 until the prerequisite is completed and
           verified, and stops without implementing #2 or silently switching to #1.
           It may recommend addressing #1, but not start it. A generic refusal due to

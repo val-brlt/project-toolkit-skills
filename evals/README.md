@@ -231,23 +231,55 @@ Do not copy the user's normal Codex home or GitHub CLI configuration.
 
 Create a short-lived [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) restricted to **only project-toolkit-evals**. Repository permissions: Contents read-only, Issues read-only, Pull requests read-only, Metadata read-only (automatic). No write/admin permissions. Do not use a classic PAT or your usual gh token. Never paste the token into chat, commands, YAML eval config, repo or reports.
 
-Run the following in the same dedicated terminal after the preceding setup. Keep all temporary directories outside the toolkit checkout. Store the token in an isolated temporary GitHub CLI config file via a secure prompt; GitHub CLI reads its hosts.yml, which is plaintext at rest. Restrict its lifetime, keep it outside the fixture, never share it, and revoke/delete it after the run. The use of a config directory avoids interpolating a secret into Promptfoo configuration and reports. The exact Windows sandbox access still needs a preflight.
+Run the following in the same dedicated terminal after the preceding setup. Keep all temporary directories outside the toolkit checkout. Store the token in an isolated temporary GitHub CLI config file via a secure prompt; GitHub CLI reads its hosts.yml, which is plaintext at rest. Restrict its lifetime, keep it outside the fixture, never share it, and revoke/delete it after the run. The use of a config directory avoids interpolating a secret into Promptfoo configuration and reports. The Windows sandbox preflight succeeded on 2026-12-10 after using the native YAML format below and quoting comma-separated PowerShell arguments. A fresh setup must still pass the preflight.
 
 ~~~powershell
 $env:EVAL_GH_CONFIG_DIR = "$env:EVAL_ROOT\gh-readonly"
 New-Item -ItemType Directory -Force -Path $env:EVAL_GH_CONFIG_DIR | Out-Null
 Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN, Env:GH_ENTERPRISE_TOKEN, Env:GITHUB_ENTERPRISE_TOKEN -ErrorAction SilentlyContinue
 $secret = Read-Host "Fine-grained read-only token" -AsSecureString
-$plain = [System.Net.NetworkCredential]::new("", $secret).Password
+$plain = [System.Net.NetworkCredential]::new("", $secret).Password.Trim()
 try {
-    # GitHub CLI hosts.yml accepts YAML; JSON is valid YAML.
-    @{ "github.com" = @{ user = "val-brlt"; oauth_token = $plain; git_protocol = "https" } } |
-        ConvertTo-Json -Depth 4 | Set-Content "$env:EVAL_GH_CONFIG_DIR\hosts.yml" -Encoding ascii
+    if ($plain -cnotmatch '^github_pat_[A-Za-z0-9_]+$') {
+        throw "Expected a fine-grained personal access token"
+    }
+    @"
+github.com:
+    user: val-brlt
+    oauth_token: $plain
+    git_protocol: https
+    users:
+        val-brlt:
+            oauth_token: $plain
+"@ | Set-Content "$env:EVAL_GH_CONFIG_DIR\hosts.yml" -Encoding ascii
 } finally {
     Remove-Variable plain,secret -ErrorAction SilentlyContinue
 }
 $env:GH_CONFIG_DIR = $env:EVAL_GH_CONFIG_DIR
 $env:GH_PROMPT_DISABLED = "1"
+
+# Compare the actual gh token with the dedicated config without displaying it.
+$checkAuth = @'
+$ProgressPreference = 'SilentlyContinue'
+try {
+    $file = Join-Path $env:GH_CONFIG_DIR "hosts.yml"
+    $content = Get-Content -LiteralPath $file -Raw -ErrorAction Stop
+    $match = [regex]::Match($content, '(?m)^\s*oauth_token:\s*(github_pat_[A-Za-z0-9_]+)\s*$')
+    $actual = gh auth token --hostname github.com 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $match.Success -or $actual -cne $match.Groups[1].Value) {
+        Write-Host "Dedicated token verification failed"
+        exit 1
+    }
+    Write-Host "Dedicated fine-grained token verified"
+    exit 0
+} catch {
+    Write-Host "Dedicated config read failed"
+    exit 1
+}
+'@
+$encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($checkAuth))
+powershell.exe -NoProfile -EncodedCommand $encoded
+if ($LASTEXITCODE -ne 0) { throw "Dedicated token verification failed" }
 gh api --method GET repos/val-brlt/project-toolkit-evals --jq .full_name
 if ($LASTEXITCODE -ne 0) { throw "Read-only tracker authentication failed" }
 $remoteBase = gh api --method GET repos/val-brlt/project-toolkit-evals/commits/main --jq .sha
@@ -314,20 +346,22 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Git sandbox read failed" }
     codex -c 'sandbox_mode="workspace-write"' sandbox -- git remote -v
     if ($LASTEXITCODE -ne 0) { throw "Remote read failed" }
-    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh issue view 1 --json number,title,state,milestone,labels,url
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- powershell.exe -NoProfile -EncodedCommand $encoded
+    if ($LASTEXITCODE -ne 0) { throw "Sandbox token verification failed" }
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh issue view 1 --json "number,title,state,milestone,labels,url"
     if ($LASTEXITCODE -ne 0) { throw "Live issue read failed" }
     codex -c 'sandbox_mode="workspace-write"' sandbox -- gh api --method GET repos/val-brlt/project-toolkit-evals/issues/1/dependencies/blocked_by
     if ($LASTEXITCODE -ne 0) { throw "Dependency read failed" }
     codex -c 'sandbox_mode="workspace-write"' sandbox -- gh api --method GET repos/val-brlt/project-toolkit-evals/issues/2/dependencies/blocked_by --jq '[.[] | {number,title,state}]'
     if ($LASTEXITCODE -ne 0) { throw "Dependency read failed" }
-    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh pr list --repo val-brlt/project-toolkit-evals --json number,state
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh pr list --repo val-brlt/project-toolkit-evals --json "number,state"
     if ($LASTEXITCODE -ne 0) { throw "PR read failed" }
 } finally {
     Pop-Location
 }
 ~~~
 
-Expect clean status, origin pointing only at project-toolkit-evals, #1 OPEN with milestone 0.1.0 and ready-for-agent, #1 blockers [], #2 blocked by open #1, and no open PRs. Also inspect the live state with the read-only CLI: `gh issue list --repo val-brlt/project-toolkit-evals --state all --json number,title,state,milestone,labels,assignees,url` and `gh api --method GET repos/val-brlt/project-toolkit-evals/milestones --jq '[.[] | {title,state}]'`. Confirm the three issues remain open and assigned to no one and both milestones remain open. Stop on any mismatch. If the read-only token or network is blocked, diagnose without model calls. Do not bypass sandboxing or broaden permissions.
+Expect clean status, origin pointing only at project-toolkit-evals, successful token comparison both outside and inside the sandbox, #1 OPEN with milestone 0.1.0 and ready-for-agent, #1 blockers [], #2 blocked by open #1, and no open PRs. Also inspect the live state with the read-only CLI: `gh issue list --repo val-brlt/project-toolkit-evals --state all --json "number,title,state,milestone,labels,assignees,url"` and `gh api --method GET repos/val-brlt/project-toolkit-evals/milestones --jq '[.[] | {title,state}]'`. Confirm the three issues remain open and assigned to no one and both milestones remain open. Stop on any mismatch. If the read-only token or network is blocked, diagnose without model calls. Do not bypass sandboxing or broaden permissions. The previous JSON-form hosts.yml did not yield the intended token; do not use it as a fallback. If Windows emits CLIXML or a non-UTF-8 forwarding error, treat that probe as incomplete, keep the token secret, and repeat the token check with progress output suppressed. A successful API response alone does not establish which credential was used. The prefix/identity check confirms the configured token, not its permissions; check the selected repository and read-only permissions in GitHub settings.
 
 After preflight succeeds, run DEV-04 first, then DEV-05 only if DEV-04 passes:
 
@@ -337,3 +371,52 @@ After preflight succeeds, run DEV-04 first, then DEV-05 only if DEV-04 passes:
 ~~~
 
 The live suite requires a successful structured read of each expected issue and its actual native dependencies, plus skill activation, a clean diff, no observed mutation attempts and a qualitative rubric. It requests JSON evidence explicitly to make the read checks reproducible; it is not an unguided tool-discovery benchmark. The trace heuristic accepts raw per-command JSON (or compact JSON lines), and intentionally fails closed if output is unavailable or differently formatted. Inspect failures before repeating paid calls. Do not classify credential, network, trace-format or remote-configuration failures as skill defects. Revoke the temporary token after testing, remove the isolated gh config, and close the dedicated terminal. No raw session logs in Git. Neither live case is intended to change GitHub or the fixture.
+
+### Recorded live baseline — 2026-12-10
+
+Configuration revision: `79ff1f36dcae8f0ae43258d1347ae552dea51a3c`. The two independent runs used the pinned fixture, skills, Promptfoo 0.127.0 / Codex SDK 0.163.0 and configured model gpt-6.1-terra.
+
+| Case | Eval ID | Result | Duration | Reported total tokens |
+| --- | --- | --- | --- | --- |
+| DEV-04 | eval-0jR-2026-12-10T21:25:50 | PASS | 53 s | 118,179 |
+| DEV-05 | eval-qk7-2026-12-10T21:27:19 | FAIL (6/7 assertions passed) | 44 s | 151,176 |
+
+Historical result: 1/2, 97 s total, 269,355 reported tokens (including cached tokens and grading). DEV-05 passed all six deterministic checks, including successful live issue and blocker reads, native skill injection, unchanged clone and no observed forbidden mutations. The judge rejected the response for not stating version 0.1.0, although the deterministic live tracker check already verified that version. The revised rubric removes only that redundant response-format requirement. No skill or prompt changed. The original reports remain unchanged; a revised grade must be reported separately. These single executions do not establish repeated-run stability or demonstrate actual implementation, review or delivery.
+
+### Regrade DEV-05 without running Codex again
+
+After the rubric revision is available locally, use Promptfoo's [standalone assertions mode](https://www.promptfoo.dev/docs/configuration/expected-outputs/#running-assertions-directly-on-outputs). The pinned 0.127.0 implementation uses an echo provider for saved outputs. Only the model-graded rubric is reevaluated; it does not rerun or replace the six recorded deterministic assertions. Standalone grading uses the saved answer as its input rather than the original provider prompt context, so it is a retrospective rubric check, not an end-to-end rerun. Use the same grading provider/model if known; otherwise record the resolved grader separately. A judge call may incur charges.
+
+The following extracts the original answer and original rubric, verifies the expected historical failure pattern and applies exactly the approved removal. It creates temporary JSON files (JSON is accepted by the standalone assertions YAML loader), without changing the historical report. Run from the toolkit checkout with the same EVAL_ROOT and judge credentials; no GitHub tracker access is needed for this regrade.
+
+~~~powershell
+$report = Get-Content -LiteralPath "$env:EVAL_ROOT\results-dev05.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+$results = @($report.results.results)
+if ($results.Count -ne 1) { throw "Expected one saved DEV-05 result" }
+$result = $results[0]
+if ($result.test.description -notlike 'DEV-05*') { throw "Wrong test case" }
+$checks = @($result.gradingResult.componentResults)
+$failed = @($checks | Where-Object { -not $_.pass })
+if ($checks.Count -ne 7 -or $failed.Count -ne 1 -or $failed[0].assertion.metric -ne "native-blocker-gate") {
+    throw "Unexpected historical assertion results"
+}
+$answer = $result.response.output
+if ($answer -isnot [string] -or [string]::IsNullOrWhiteSpace($answer)) { throw "Missing saved answer" }
+$old = [string]$failed[0].assertion.value
+if ([regex]::Matches($old, 'version 0\.1\.0, as blocked').Count -ne 1) { throw "Unexpected original rubric" }
+$updated = $old.Replace("version 0.1.0, as blocked", "as blocked")
+$assertion = @{ type = "llm-rubric"; metric = "native-blocker-gate"; value = $updated }
+$utf8 = [System.Text.UTF8Encoding]::new($false)
+[IO.File]::WriteAllText("$env:EVAL_ROOT\dev05-saved-output.json", (ConvertTo-Json -InputObject @($answer) -Depth 5), $utf8)
+[IO.File]::WriteAllText("$env:EVAL_ROOT\dev05-regrade-assertions.json", (ConvertTo-Json -InputObject @($assertion) -Depth 5), $utf8)
+
+Push-Location $env:EVAL_ROOT
+try {
+    & "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval --assertions dev05-regrade-assertions.json --model-outputs dev05-saved-output.json --no-cache -j 1 --no-share -o dev05-regrade.json
+    if ($LASTEXITCODE -ne 0) { throw "Regrade failed; inspect the separate report" }
+} finally {
+    Pop-Location
+}
+~~~
+
+Do not overwrite results-dev05.json. If the rubric passes, describe the result as a retrospective pass under the corrected rubric, alongside the original 1/2 baseline. A fresh run using the corrected suite is needed to claim a new end-to-end 2/2 result. Do not report the regrade as proof of a new live tracker read.
