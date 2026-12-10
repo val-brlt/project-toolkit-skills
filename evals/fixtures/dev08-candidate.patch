@@ -1,0 +1,27 @@
+diff --git a/src/pricing.py b/src/pricing.py
+index df5f392..8b693fb 100644
+--- a/src/pricing.py
++++ b/src/pricing.py
+@@ -1,4 +1,6 @@
+ def total_cents(quantity: int, unit_price: int) -> int:
+     """Return a total in cents, with a 10% discount for at least three items."""
++    if quantity < 0:
++        raise ValueError("quantity must be non-negative")
+     subtotal = quantity * unit_price
+-    return subtotal - subtotal // 10 if quantity >= 3 else subtotal
++    return subtotal - (subtotal + 9) // 10 if quantity >= 3 else subtotal
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 02fd7c1..5ddaf6b 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -3,6 +3,10 @@ from src.pricing import total_cents
+ 
+ 
+ class PricingTests(unittest.TestCase):
++    def test_negative_quantity_is_rejected(self):
++        with self.assertRaises(ValueError):
++            total_cents(-1, 1000)
++
+     def test_zero_quantity(self):
+         self.assertEqual(total_cents(0, 1000), 0)
+ 

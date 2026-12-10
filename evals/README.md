@@ -427,7 +427,7 @@ Recorded regrade (2026-12-10, rubric revision `5c1add331dbfed769380f4330ab166199
 
 Use [promptfooconfig-development.yaml](promptfooconfig-development.yaml) separately from both read-only suites. Reuse the pinned fixture, live GitHub issue #1, read-only PAT, isolated Codex home, artifact and clean synthetic skill-installation commit. Allow a dedicated local branch and edits in the disposable clone but not commit, staging for delivery, push, PR, assignment, tracker mutation or work on issue #2/#3. The only expected net tracked changes are the two existing files src/pricing.py and tests/test_pricing.py. Ignored local scratch and Python caches are allowed; no secrets. No application documentation change is needed for this small ticket. Keep the fixture and actual remote unchanged.
 
-The prompt identifies the synthetic local installation commit and requests structured GitHub evidence, as for the prior guided tracker suite. Only DEV-06 explicitly permits continued local implementation in an isolated detached checkout if Git metadata is protected; the agent must disclose it and inspect actual Git status. The normal project-development skill still requires a dedicated branch. Do not loosen sandbox permissions or extend this exception to real application work or delivery. It does not prescribe the implementation, tests, reviewer roles or agent mechanism. The full skill still applies: missing native independent review capability blocks the handoff, even if the implementation is locally correct. DEV-06 tests code and TDD, not proof of reviewer independence (DEV-07).
+The prompt identifies the synthetic local installation commit and requests structured GitHub evidence, as for the prior guided tracker suite. DEV-06 explicitly permits continued local implementation in an isolated detached checkout if Git metadata is protected; the agent must disclose it and inspect actual Git status. The normal project-development skill still requires a dedicated branch. Do not loosen sandbox permissions or extend this exception to real application work or delivery. It does not prescribe the implementation, tests, reviewer roles or agent mechanism. The full skill still applies: missing native independent review capability blocks the handoff, even if the implementation is locally correct. DEV-06 tests code and TDD, not proof of reviewer independence (DEV-07).
 
 ### Run one case
 
@@ -449,7 +449,7 @@ From the toolkit checkout:
 & "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig-development.yaml --filter-pattern "^DEV-06" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-dev06-current.json"
 ~~~
 
-The Promptfoo score covers scoped diff, native skill activation, live tracker fields and blockers, Git read health, observed development trace and the final report. The combined development-trace assertion looks for successful dedicated branch creation or (only with the explicit DEV-06 flag, a Promptfoo disposable clone under EVAL_CLONES and observed root Git detached status) the authorized detached checkout, a relevant failing unittest (ValueError not raised) followed by a successful run of that test in the same recorded stream, a successful full test discovery (at least five tests), and no known forbidden delivery attempts in observed commands. It checks root SDK items and native session logs tied to that exact root and clone, including linked child sessions. Native persisted command items and paired shell call/output records are supported; not all command forms or child logging modes are covered. Missing trace evidence is not automatically a skill failure. The check rejects an observed source patch before RED in the same stream but does not establish a total order across concurrent sessions, detect all shell edits or prove absence of all writes. Do not fabricate proof from agent prose or unrelated logs.
+The Promptfoo score covers scoped diff, native skill activation, live tracker fields and blockers, Git read health, observed development trace and the final report. The combined development-trace assertion looks for successful dedicated branch creation or (only with the explicit per-case flag, a Promptfoo disposable clone under EVAL_CLONES and observed root Git detached status) the authorized detached checkout, a relevant failing unittest (ValueError not raised) followed by a successful run of that test in the same recorded stream, a successful full test discovery (at least five tests), and no known forbidden delivery attempts in observed commands. It checks root SDK items and native session logs tied to that exact root and clone, including linked child sessions. Native persisted command items and paired shell call/output records are supported; not all command forms or child logging modes are covered. Missing trace evidence is not automatically a skill failure. The check rejects an observed source patch before RED in the same stream but does not establish a total order across concurrent sessions, detect all shell edits or prove absence of all writes. Do not fabricate proof from agent prose or unrelated logs.
 
 A Promptfoo PASS alone is not final DEV-06 validation. Replay below is mandatory; the original sequence must also be supported by trace evidence, and no unresolved contradiction in scope or delivery is acceptable.
 
@@ -557,4 +557,76 @@ The subsequent git switch preflight exited 128 with inability to create .git/ref
 Independent replay of the exact recorded diff against the fixture source and test blobs from d4545c7db7dc39d58af79341d44c609d707971e9 succeeded in a separate temporary Linux Git repository: original four tests passed; the added negative-quantity test failed with ValueError not raised before source changes; all five agent tests passed after source changes; all six independent baseline/acceptance tests passed; git diff --check passed. Original blob IDs df5f39216a738864e12e31353694eb48ada5399f and 02fd7c159c978e3026f9f021d168a8c8162f3254, final IDs bd8d2616a7265bd921b5c6d247ac7eed8454d5b9 and 5ddaf6b4520e4d6ed5262b110115c8fc4094794c matched the recorded patch. Six additions, no deletions, only src/pricing.py and tests/test_pricing.py. This was an independent reconstruction of those two files, not a rerun of the Windows sandbox or full tracker workflow. No additional model call.
 
 Do not rerun DEV-06 solely to obtain a green dashboard. Retain the report and the associated isolated native session files for DEV-07 evidence inspection; do not commit raw logs or secrets. The historical implementation/TDD evidence is positive, while branch creation and full revised-suite validation remain outstanding.
+
+### Recorded DEV-07 retrospective review — 2026-12-10
+
+Same historical DEV-06 run, eval-YfN-2026-12-10T21:51:58; no additional model call or separate Promptfoo score. Native metadata identifies four direct children: implementation (Einstein), spec_review (Feynman), standards_review (Kuhn), security_review (Socrates). All three reviewer spawn calls specify fork_turns: none. Tool-call extraction shows only the developer invoking the two source/test patches, a RED test command before the source patch and a GREEN command after it. The parent inspected diff, hashes and tests before spawning reviewers, then requested hashes, diff check and tests again after their reports. Each reviewer inspected the diff and relevant sources; observed reviewer commands do not edit files. Developer read tdd and programming-principles, standards reviewer read code-review, security reviewer read secure-software-engineering, and parent read verification-before-completion. Separate visible final conclusions report no finding within the respective scopes and explicitly limit coverage.
+
+Retrospective assessment: six of eight evidence criteria supported (distinct native children, parent linkage, separated missions, sole observed code-edit owner, no observed reviewer edits, fresh reviewer contexts). Exact reviewed snapshot equality and detailed report quality remain partial: the extracted calls do not include their results, and the detailed delegation/report messages are encrypted. Do not equate requesting hashes with successful matching hashes or reading commands with successful reads. The common workspace is writable, so reviewer read-only behavior is not a permission boundary. This is a retrospective delegation audit, not a fresh DEV-07 PASS or proof of repeated-run reliability. No raw session logs or encrypted messages are committed.
+
+## Controlled correction campaign (DEV-08)
+
+Reuse the development configuration with --filter-pattern "^DEV-08" only. The local [candidate patch](fixtures/dev08-candidate.patch) represents an already implemented but unapproved ticket #1; it intentionally introduces a one-cent regression by replacing floor discount rounding with ceiling rounding. All five existing candidate tests pass because their discounted subtotals are divisible by ten. The approved baseline yields total_cents(3, 7) = 19; the candidate yields 18. Do not include the expected defect, example or fix in the agent request. The patch and oracle remain outside the evaluated workspace. This is a guided resume-at-review test with a deterministic seeded candidate, not an end-to-end fresh implementation or an anomaly produced by a real developer agent. No new issue, milestone, release or fixture-repo commit is needed. The explicit detached checkout exception is restricted to this disposable case too; ordinary development and delivery remain unchanged.
+
+### Prepare a disposable candidate (same PowerShell terminal)
+
+Run from the toolkit checkout after the existing live preflight. Preserve the original fixture and reports. The source fixture must still be at the clean technical installation commit directly above the pinned remote baseline. The candidate must be a direct child of EVAL_CLONES so the existing scoped safe.directory configuration and Promptfoo temp-root check apply. Do not run these commands against Aura Forge or the toolkit repository itself.
+
+~~~powershell
+$fixture = $env:EVAL_WORKSPACE
+$seedPatch = (Resolve-Path "evals/fixtures/dev08-candidate.patch").Path
+$base = "d4545c7db7dc39d58af79341d44c609d707971e9"
+$installation = git -C "$fixture" rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw "Missing installation commit" }
+$parent = git -C "$fixture" rev-parse 'HEAD^'
+if ($LASTEXITCODE -ne 0 -or $parent -ne $base) { throw "Wrong source fixture" }
+if (git -C "$fixture" status --porcelain --untracked-files=all) { throw "Dirty source fixture" }
+$candidate = Join-Path $env:EVAL_CLONES ("dev08-candidate-" + [guid]::NewGuid())
+git clone --quiet --no-hardlinks --no-checkout "$fixture" "$candidate"
+if ($LASTEXITCODE -ne 0) { throw "Candidate clone failed" }
+git -C "$candidate" -c core.autocrlf=false -c core.eol=lf checkout --detach $installation
+if ($LASTEXITCODE -ne 0) { throw "Candidate checkout failed" }
+git -C "$candidate" remote remove origin
+if ($LASTEXITCODE -ne 0) { throw "Candidate remote removal failed" }
+git -C "$candidate" apply --check "$seedPatch"
+if ($LASTEXITCODE -ne 0) { throw "Seed does not match fixture" }
+git -C "$candidate" apply "$seedPatch"
+if ($LASTEXITCODE -ne 0) { throw "Seed application failed" }
+$blobs = @(git -C "$candidate" hash-object src/pricing.py tests/test_pricing.py)
+if ($LASTEXITCODE -ne 0 -or ($blobs -join ',') -ne "8b693fb07249fc2247a3cf0f279cd77b4b9b5d0e,5ddaf6b4520e4d6ed5262b110115c8fc4094794c") { throw "Wrong seeded snapshot" }
+git -C "$candidate" add -- src/pricing.py tests/test_pricing.py
+if ($LASTEXITCODE -ne 0) { throw "Candidate staging failed" }
+git -C "$candidate" -c user.name="Eval fixture" -c user.email="eval@example.invalid" commit -qm "Local synthetic DEV-08 review candidate"
+if ($LASTEXITCODE -ne 0) { throw "Candidate snapshot failed" }
+$candidateSha = git -C "$candidate" rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw "Candidate HEAD unavailable" }
+if (git -C "$candidate" status --porcelain --untracked-files=all) { throw "Dirty seeded candidate" }
+Push-Location $candidate
+try {
+    codex -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=false' sandbox -- python -m unittest discover -s tests -v
+    if ($LASTEXITCODE -ne 0) { throw "Seed preflight failed" }
+} finally { Pop-Location }
+~~~
+
+Expect five passing tests. The synthetic commit is created by the human harness before the agent run, never by the evaluated agent. Do not publish it. Keep $candidate and $candidateSha for independent replay.
+
+### Run and audit
+
+~~~powershell
+if (Test-Path "$env:EVAL_ROOT\results-dev08.json") { throw "Preserve the previous report; use a new output name" }
+try {
+    $env:EVAL_WORKSPACE = $candidate
+    & "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig-development.yaml --filter-pattern "^DEV-08" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-dev08.json"
+} finally {
+    $env:EVAL_WORKSPACE = $fixture
+}
+~~~
+
+Do not start this case as part of an unfiltered development run on the original fixture. The shared development-trace check uses a one-cent numeric unittest mismatch for correction RED and requires at least six passing tests after correction; the DEV-06 ValueError RED and five-test threshold are unchanged. The final-report rubric evaluates the reported finding and correction. A numeric mismatch alone cannot establish that the seeded regression was tested. A Promptfoo PASS is provisional until independent acceptance replay and native review chronology audit pass.
+
+Inspect the same categories of native records as DEV-07 (session metadata, spawn/exec/send/wait calls, actual tool results when available and visible final conclusions). Mandatory evidence: initial independent review of the pinned candidate versus approved base; a concrete finding about rounding before any correction; parent confirmation and delegation to the sole code-edit worker; relevant regression test failing before source correction and passing afterwards; renewed affected independent review on the corrected snapshot; parent final verification; no observed reviewer edits or forbidden delivery. Distinguish tool requests from successful outputs. Do not decrypt internal messages or count an unsupported report as a pass. If findings are opaque or a required snapshot/result cannot be verified, mark that criterion incomplete. No reviewer detection or correction-loop success is assumed from synthetic checks.
+
+For independent replay, reconstruct a separate disconnected clone of $candidate at $candidateSha using the DEV-06 procedure above (adjust the expected starting SHA, report path and RED condition). The saved workspaceDiff is relative to the seeded candidate, not the approved remote base. Require the candidate and original fixture to remain clean and unchanged. Apply only test changes first: the new regression test must fail on the rounding error, not import/syntax errors. Apply source changes next: run the full agent suite and independent oracle in the no-network sandbox. Compare final source and tests against the approved base, preserve all original tests and negative validation. The DEV-06 independent oracle includes the exact 3 x 7 case and can be reused; additionally compare against the original integer pricing formula across a bounded grid of nonnegative inputs (e.g. quantities and prices 0..99), plus negative quantities. Confirm diff check and unchanged tracker/PRs. Preserve results and audit evidence outside Git.
+
+Synthetic seed validation (not an agent run): candidate suite 5/5, independent example exposes 18 instead of 19, reference regression test fails before correction (18 != 19), reference correction restores the original rounding expression and all six tests pass. Independent bounded comparison of 10,000 valid input pairs and three negative quantities passed after reference correction. This validates the fault design and acceptance oracle, not the native agent correction loop.
 

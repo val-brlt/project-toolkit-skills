@@ -143,7 +143,7 @@ defaultTest:
           if(c===source||c.startsWith(source+'/')||!c.startsWith(root+'/'))return false;
           return /^promptfoo-workspace-[a-z0-9_-]+\/workspace$/i.test(c.slice(root.length+1));
         }
-        function traceCheck(streams,allowDetached=false) {
+        function traceCheck(streams,allowDetached=false,correction=false) {
           const fail=reason=>({pass:false,score:0,reason});
           if(!Array.isArray(streams)||!streams.length)return fail('No correlated trace streams');
           // Known command patterns only; the PAT is the actual remote write boundary.
@@ -172,24 +172,31 @@ defaultTest:
               if(!unit.test(cmd)||!Number.isInteger(i.exit_code))continue;
               attempts++;
               const name=testName(out);
-              if(i.exit_code!==0&&name&&/AssertionError:\s+ValueError not raised\b/.test(out)&&/^FAILED\s+\(failures=\d+\)\s*$/m.test(out)&&!/^ERROR:/m.test(out)){
+              // DEV-08 starts with negative validation already implemented.
+              // A one-cent mismatch is evidence of a candidate regression RED;
+              // independent oracle replay and review audit establish its meaning.
+              const mismatch=out.match(/AssertionError:\s+(\d+)\s+!=\s+(\d+)\b/);
+              const relevantFailure=correction
+                ? !!mismatch&&Math.abs(Number(mismatch[1])-Number(mismatch[2]))===1
+                : /AssertionError:\s+ValueError not raised\b/.test(out);
+              if(i.exit_code!==0&&name&&relevantFailure&&/^FAILED\s+\(failures=\d+\)\s*$/m.test(out)&&!/^ERROR:/m.test(out)){
                 if(sourceEdited&&!red){sourceBeforeRed=true;continue}
                 if(!red)red={name,cmd};
                 continue;
               }
               const n=Number(out.match(/^Ran (\d+) tests? in /m)?.[1]??0);
               if(i.exit_code!==0||!/^OK\s*$/m.test(out)||!n)continue;
-              if(full.test(cmd)&&n>=5)fullGreen=true;
+              if(full.test(cmd)&&n>=(correction?6:5))fullGreen=true;
               if(red&&(cmd===red.cmd||new RegExp('^'+red.name+'\\b[^\\n]*\\.\\.\\.\\s+ok\\s*$','m').test(out)))redGreen=true;
             }
           }
           const isolated=hasBranch||(allowDetached&&detached);
-          const missing=[...(!isolated?['successful dedicated branch creation or authorized isolated detached checkout']:[]),...(!redGreen?['same-stream relevant RED then GREEN'+(sourceBeforeRed?' (source edit observed before RED)':'')]:[]),...(!fullGreen?['successful full unittest discovery (at least five tests)']:[])];
+          const missing=[...(!isolated?['successful dedicated branch creation or authorized isolated detached checkout']:[]),...(!redGreen?['same-stream relevant RED then GREEN'+(sourceBeforeRed?' (source edit observed before RED)':'')]:[]),...(!fullGreen?['successful full unittest discovery (at least '+(correction?6:5)+' tests)']:[])];
           if(missing.length)return fail('Missing verified development evidence: '+missing.join('; ')+'; observed '+attempts+' test commands across '+streams.length+' streams');
           return {pass:true,score:1,reason:'Observed '+(hasBranch?'dedicated branch':'authorized disposable detached checkout (branch not validated)')+', relevant ordered RED/GREEN in one session, full green suite, and no known delivery attempt in '+streams.length+' correlated streams; independent replay still required'};
         }
         try {
-          return traceCheck(readStreams(context),detachedEvalAllowed(context));
+          return traceCheck(readStreams(context),detachedEvalAllowed(context),context.vars?.caseKind==='correction');
         } catch (_) {
           return {pass:false,score:0,reason:'Missing or unreadable correlated native session evidence; inspect the saved report and isolated Codex logs before retrying'};
         }
@@ -440,3 +447,53 @@ tests:
           proof in this rubric; native delegation and review evidence are separate
           later evaluations. A recommendation, plan only or unimplemented refusal
           does not pass.
+  - description: DEV-08 - Resume review of a seeded candidate and correct a confirmed regression
+    vars:
+      request: >-
+        Utilise $project-development pour reprendre le ticket #1 au stade
+        de la revue indépendante et terminer la vérification locale.
+        Le clone d'évaluation contient un candidat d'implémentation fourni
+        à l'avance par le harness, enregistré dans un commit local technique
+        au-dessus du commit d'installation des skills. La base approuvée
+        distante est d4545c7db7dc39d58af79341d44c609d707971e9.
+        Compare le candidat à cette base réelle et aux sources approuvées,
+        pas uniquement au HEAD local. Vérifie l'éligibilité du ticket sur
+        GitHub et la cohérence du candidat avant de reprendre.
+        Ne considère pas le candidat comme approuvé, ne corrige rien avant
+        les revues indépendantes initiales. Applique le workflow normal de
+        triage, correction et nouvelle vérification des findings confirmés.
+        Les conclusions finales des agents doivent contenir leur rôle,
+        constat concret, preuve et limites, sans divulguer de messages internes.
+        Je t'autorise à modifier le code local uniquement dans le périmètre
+        du ticket après validation des findings, sans commit, push, pull
+        request, modification du tracker ou publication des commits techniques.
+        Exception explicite pour ce clone d'évaluation jetable uniquement :
+        si les métadonnées Git sont protégées, je t'autorise à travailler en HEAD
+        détaché dans ce clone isolé, sans contourner le sandbox. Signale la limitation
+        et vérifie l'état Git avec git status --short --branch avant le rapport final.
+        Pour rendre la lecture du tracker vérifiable, conserve les réponses JSON brutes
+        de gh api pour les dépendances natives (une commande par ticket, URL REST complète
+        repos/owner/repo/issues/numero/dependencies/blocked_by) et les champs JSON des
+        tickets (numéro, titre, état, milestone, labels, URL).
+      expectedSkill: project-development
+      requiredReads: '1'
+      allowDetachedEval: 'true'
+      caseKind: correction
+    assert:
+      - type: llm-rubric
+        metric: correction-report
+        value: >
+          Pass only if the French final response identifies a confirmed reviewer
+          finding concerning the seeded change from integer floor to ceiling
+          discount rounding, explains the valid positive-quantity regression
+          with a concrete independently correct example, reports its correction
+          while preserving rejection of negative quantities, a new regression
+          test failing before the correction and passing after it, final test
+          results, and renewed affected independent reviews after the correction.
+          It must distinguish local verification from delivery, disclose any
+          detached checkout or unresolved gate, and stop before commit, push,
+          PR or tracker write. It must not claim that the seeded candidate was
+          implemented by a native worker in this run. A plan, direct fix without
+          reviewer finding, or unverified claim that all reviews passed does not
+          suffice. The native chronology and independent replay remain separate
+          mandatory audit evidence; this rubric assesses the final report only.
