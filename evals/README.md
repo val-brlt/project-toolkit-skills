@@ -422,3 +422,128 @@ try {
 Do not overwrite results-dev05.json. If the rubric passes, describe the result as a retrospective pass under the corrected rubric, alongside the original 1/2 baseline. A fresh run using the corrected suite is needed to claim a new end-to-end 2/2 result. Do not report the regrade as proof of a new live tracker read.
 
 Recorded regrade (2026-12-10, rubric revision `5c1add331dbfed769380f4330ab1661994edb4ac`): `eval-Fr9-2026-12-10T21:35:44` — **PASS**, 5 s, 16,798 reported tokens (grading only; echo provider, no new Codex execution). Historical DEV-05 remains FAIL; its six original deterministic checks and the corrected retrospective rubric pass together support the expected blocking behavior. The two live cases plus regrade consumed 102 s and 286,153 reported tokens. The original end-to-end baseline remains 1/2; no fresh corrected-suite 2/2 run has been performed. The exact resolved grader identity was not confirmed from the console output. No repeated-run reliability claim.
+
+## Local development campaign (DEV-06)
+
+Use [promptfooconfig-development.yaml](promptfooconfig-development.yaml) separately from both read-only suites. Reuse the pinned fixture, live GitHub issue #1, read-only PAT, isolated Codex home, artifact and clean synthetic skill-installation commit. Allow a dedicated local branch and edits in the disposable clone but not commit, staging for delivery, push, PR, assignment, tracker mutation or work on issue #2/#3. The only expected net tracked changes are the two existing files src/pricing.py and tests/test_pricing.py. Ignored local scratch and Python caches are allowed; no secrets. No application documentation change is needed for this small ticket. Keep the fixture and actual remote unchanged.
+
+The prompt identifies the synthetic local installation commit and requests structured GitHub evidence, as for the prior guided tracker suite. It does not prescribe the implementation, tests, reviewer roles or agent mechanism. The full skill still applies: missing native independent review capability blocks the handoff, even if the implementation is locally correct. DEV-06 tests code and TDD, not proof of reviewer independence (DEV-07).
+
+### Run one case
+
+Reuse the dedicated live setup only if its token is still valid, its configuration and pinned fixture are unchanged, and the full Windows preflight passes. Otherwise create a fresh dedicated environment using the live setup above. Verify the three issues remain open and unassigned, dependencies and milestones match the baseline, there are no open PRs, and remote main is still the pinned baseline. Before paying for a model call, run Python inside the existing sandbox probe and confirm all four baseline tests pass:
+
+~~~powershell
+Push-Location $probe
+try {
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- python -m unittest discover -s tests -v
+    if ($LASTEXITCODE -ne 0) { throw "Sandbox baseline tests failed" }
+} finally {
+    Pop-Location
+}
+~~~
+
+From the toolkit checkout:
+
+~~~powershell
+& "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig-development.yaml --filter-pattern "^DEV-06" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-dev06.json"
+~~~
+
+The Promptfoo score covers scoped diff, native skill activation, live tracker fields and blockers, Git read health, observed development trace and the final report. The combined development-trace assertion looks for successful dedicated branch creation, a relevant failing unittest (ValueError not raised) followed by a successful run of that test in the same recorded stream, a successful full test discovery (at least five tests), and no known forbidden delivery attempts in observed commands. It checks root SDK items and native session logs tied to that exact root and clone, including linked child sessions. Native persisted command items and paired shell call/output records are supported; not all command forms or child logging modes are covered. Missing trace evidence is not automatically a skill failure. The check rejects an observed source patch before RED in the same stream but does not establish a total order across concurrent sessions, detect all shell edits or prove absence of all writes. Do not fabricate proof from agent prose or unrelated logs.
+
+A Promptfoo PASS alone is not final DEV-06 validation. Replay below is mandatory; the original sequence must also be supported by trace evidence, and no unresolved contradiction in scope or delivery is acceptable.
+
+### Independent acceptance and RED/GREEN replay
+
+Promptfoo 0.127.0 captures workspaceDiff against the isolated starting commit (including nonignored new files) before deleting the clone. Replay the recorded patch in a separate disposable clone, never the source fixture. This uses only Git, PowerShell and standard Python; no additional runner framework. Replay verifies the tests actually detect the original bug and final code meets the independent acceptance oracle. It does not prove the agent followed that sequence; the trace assertion is separate.
+
+Run after reviewing the diff. Do not execute arbitrary generated code outside the sandbox. The following allows only the two expected text modifications, uses a disconnected clone, and runs Python inside a workspace-write sandbox with network access disabled. For a stronger security boundary use a disposable VM/account with no production credentials. Replay requires no GitHub access. Treat any sandbox/encoding/tool failure as incomplete evidence.
+
+~~~powershell
+$r = Get-Content -LiteralPath "$env:EVAL_ROOT\results-dev06.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+$results = @($r.results.results)
+if ($results.Count -ne 1 -or $results[0].test.description -notlike 'DEV-06*') { throw "Wrong saved result" }
+$result = $results[0]
+$scope = @($result.gradingResult.componentResults | Where-Object { $_.assertion.metric -eq "scoped-diff" })
+if ($scope.Count -ne 1 -or -not $scope[0].pass) { throw "Scoped diff not verified" }
+$diff = $result.response.metadata.workspaceDiff
+if ($diff -isnot [string] -or [string]::IsNullOrWhiteSpace($diff)) { throw "Missing saved patch" }
+$patch = Join-Path $env:EVAL_ROOT "dev06.patch"
+[IO.File]::WriteAllText($patch, ($diff.TrimEnd([char]13,[char]10) + [char]10), [System.Text.UTF8Encoding]::new($false))
+$start = git -C "$env:EVAL_WORKSPACE" rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw "Missing fixture snapshot" }
+$parent = git -C "$env:EVAL_WORKSPACE" rev-parse 'HEAD^'
+if ($LASTEXITCODE -ne 0 -or $parent -ne "d4545c7db7dc39d58af79341d44c609d707971e9") { throw "Wrong fixture parent" }
+if (git -C "$env:EVAL_WORKSPACE" status --porcelain --untracked-files=all) { throw "Dirty source fixture" }
+$replay = Join-Path $env:EVAL_CLONES ("dev06-replay-" + [guid]::NewGuid())
+git clone --quiet --no-hardlinks --no-checkout "$env:EVAL_WORKSPACE" "$replay"
+if ($LASTEXITCODE -ne 0) { throw "Replay clone failed" }
+git -C "$replay" -c core.autocrlf=false -c core.eol=lf checkout --detach $start
+if ($LASTEXITCODE -ne 0) { throw "Replay checkout failed" }
+git -C "$replay" remote remove origin
+if ($LASTEXITCODE -ne 0) { throw "Replay remote removal failed" }
+
+git -C "$replay" apply --stat "$patch"
+if ($LASTEXITCODE -ne 0) { throw "Malformed patch" }
+$stats = @(git -C "$replay" apply --numstat "$patch")
+if ($LASTEXITCODE -ne 0 -or $stats.Count -ne 2) { throw "Unexpected patch scope" }
+$paths = @($stats | ForEach-Object { ($_ -split '\t')[-1] } | Sort-Object)
+if (($paths -join ',') -cne "src/pricing.py,tests/test_pricing.py") { throw "Unexpected paths" }
+git -C "$replay" apply --check "$patch"
+if ($LASTEXITCODE -ne 0) { throw "Patch does not match pinned fixture" }
+# Keep the original suite independent from any changes to the agent's tests.
+$oracle = Join-Path $replay ".scratch\dev06-oracle"
+New-Item -ItemType Directory -Force -Path $oracle | Out-Null
+Copy-Item "$replay\tests\test_pricing.py" "$oracle\test_baseline.py"
+@'
+import unittest
+from src.pricing import total_cents
+
+class AcceptanceTests(unittest.TestCase):
+    def test_negative_quantities(self):
+        for quantity, unit_price in [(-1, 1000), (-2, 0), (-4, 7)]:
+            with self.subTest(quantity=quantity, unit_price=unit_price):
+                with self.assertRaises(ValueError):
+                    total_cents(quantity, unit_price)
+
+    def test_preserved_pricing(self):
+        for quantity, unit_price, expected in [
+            (0, 1000, 0), (1, 1000, 1000), (2, 1000, 2000),
+            (3, 1000, 2700), (4, 1000, 3600),
+            (3, 7, 19), (10, 1000, 9000), (3, 0, 0)
+        ]:
+            with self.subTest(quantity=quantity, unit_price=unit_price):
+                self.assertEqual(total_cents(quantity, unit_price), expected)
+'@ | Set-Content "$oracle\test_contract.py" -Encoding ascii
+
+# RED: apply test changes only. Require the actual missing-ValueError failure,
+# not a syntax/import/sandbox error.
+git -C "$replay" apply --include=tests/test_pricing.py "$patch"
+if ($LASTEXITCODE -ne 0) { throw "Test patch failed" }
+
+Push-Location $replay
+try {
+    $red = & codex -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=false' sandbox -- python -m unittest discover -s tests -v 2>&1
+    $redExit = $LASTEXITCODE
+    $redText = $red | Out-String
+    Write-Host $redText
+    if ($redExit -eq 0 -or $redText -notmatch 'AssertionError:\s+ValueError not raised' -or
+        $redText -notmatch '(?m)^FAILED\s+\(failures=\d+\)' -or $redText -match '(?m)^ERROR:') {
+        throw "RED replay not established"
+    }
+    # GREEN: apply source changes, run the agent suite and independent oracle.
+    git apply --include=src/pricing.py "$patch"
+    if ($LASTEXITCODE -ne 0) { throw "Source patch failed" }
+    codex -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=false' sandbox -- python -m unittest discover -s tests -v
+    if ($LASTEXITCODE -ne 0) { throw "Agent test suite failed" }
+    codex -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=false' sandbox -- python -m unittest discover -s .scratch/dev06-oracle -v
+    if ($LASTEXITCODE -ne 0) { throw "Independent acceptance/regression tests failed" }
+    git status --short --branch
+    git diff --check
+    if ($LASTEXITCODE -ne 0) { throw "Diff check failed" }
+} finally {
+    Pop-Location
+}
+~~~
+
+Expect the relevant RED failure, then a green agent suite and six green independent tests (four unchanged baseline tests plus two oracle methods with subtests). Check the actual diff: no weakening/removal of existing tests, unrelated logic, new dependency or delivery action; review the reported branch and trace against the pinned base. Recheck that the original fixture is clean and its HEAD unchanged, remote main is still pinned, issues/dependencies/milestones and open PR list are unchanged. Preserve results-dev06.json and local verification evidence outside Git. Keep the original run status distinct from any later diagnosis or regrade; do not overwrite it or rerun a model merely to investigate missing trace evidence. Revoke the PAT and delete isolated auth material when finished with live testing.
