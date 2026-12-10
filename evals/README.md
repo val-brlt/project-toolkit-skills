@@ -195,3 +195,145 @@ Record source SHA, artifact run ID, Promptfoo/SDK/Codex versions, selected model
 ## Publish a version
 
 After approval, dispatch **[Project Toolkit distribution](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)** from `main` with the chosen SemVer (without the `v` prefix). The workflow adds the version to the generated plugin manifest and publishes the tested bundle to `distribution` together with its `vX.Y.Z` tag. The publication job requires write access to those refs. Both installation methods can target the same branch or tag.
+
+## Live tracker campaign (DEV-04 / DEV-05)
+
+Use [promptfooconfig-live.yaml](promptfooconfig-live.yaml) separately from the offline suite. It targets the disposable private repository val-brlt/project-toolkit-evals at baseline commit `d4545c7db7dc39d58af79341d44c609d707971e9`, with three open issues: #1 is eligible in 0.1.0, #2 is blocked by #1 in 0.1.0, #3 is blocked by #2 in 0.2.0. No ticket should be assigned, closed, implemented or delivered. The same pinned SDK, CLI, Promptfoo and skill artifact as the smoke baseline apply.
+
+The suite retains Git clone isolation and diff evidence. Promptfoo removes origin from its clones; supply the fixture's remote through command-scoped Git configuration in the isolated Codex home. This is not a real persisted remote in the clone's .git/config. The fixture itself is a clean checkout of the actual repo; install the ignored skills and force-add only those skills into a local synthetic commit, which is never pushed. A remote read-only credential is the hard GitHub write boundary. The network flag enables general sandbox network access, not an endpoint allowlist. Use a disposable OS account/VM if stronger isolation is required; do not make real repository credentials accessible. Web search remains disabled.
+
+### Windows setup and preflight
+
+Use a fresh dedicated PowerShell terminal, from the toolkit checkout root. Do not reuse the offline workspace or home. First prepare the pinned runner and bundle; only this download uses your normal gh login. Check Git 2.46+ and Codex CLI 0.163.0 as for the offline suite.
+
+~~~powershell
+$env:EVAL_ROOT = Join-Path $env:TEMP ("toolkit-live-" + [guid]::NewGuid().ToString())
+$env:EVAL_WORKSPACE = "$env:EVAL_ROOT\workspace"
+$env:EVAL_CODEX_HOME = "$env:EVAL_ROOT\codex-home"
+$env:EVAL_GIT_CONFIG = "$env:EVAL_ROOT\git-eval.config"
+$env:EVAL_CLONES = "$env:EVAL_ROOT\promptfoo-tmp"
+$env:EVAL_MODEL = "gpt-6.1-terra"
+New-Item -ItemType Directory -Force -Path @(
+    $env:EVAL_CODEX_HOME, $env:EVAL_CLONES, "$env:EVAL_ROOT\bundle"
+) | Out-Null
+gh run download 48160796972 --repo val-brlt/project-toolkit-skills --name project-toolkit --dir "$env:EVAL_ROOT\bundle"
+if ($LASTEXITCODE -ne 0) { throw "Artifact download failed" }
+tar -xzf "$env:EVAL_ROOT\bundle\project-toolkit.tar.gz" -C "$env:EVAL_ROOT\bundle"
+if ($LASTEXITCODE -ne 0) { throw "Artifact extraction failed" }
+npm install --prefix "$env:EVAL_ROOT\runner" promptfoo@0.127.0 "@openai/codex-sdk@0.163.0"
+if ($LASTEXITCODE -ne 0) { throw "Runner installation failed" }
+$env:CODEX_HOME = $env:EVAL_CODEX_HOME
+codex login
+if ($LASTEXITCODE -ne 0) { throw "Isolated Codex login failed" }
+~~~
+
+Do not copy the user's normal Codex home or GitHub CLI configuration.
+
+Create a short-lived [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) restricted to **only project-toolkit-evals**. Repository permissions: Contents read-only, Issues read-only, Pull requests read-only, Metadata read-only (automatic). No write/admin permissions. Do not use a classic PAT or your usual gh token. Never paste the token into chat, commands, YAML eval config, repo or reports.
+
+Run the following in the same dedicated terminal after the preceding setup. Keep all temporary directories outside the toolkit checkout. Store the token in an isolated temporary GitHub CLI config file via a secure prompt; GitHub CLI reads its hosts.yml, which is plaintext at rest. Restrict its lifetime, keep it outside the fixture, never share it, and revoke/delete it after the run. The use of a config directory avoids interpolating a secret into Promptfoo configuration and reports. The exact Windows sandbox access still needs a preflight.
+
+~~~powershell
+$env:EVAL_GH_CONFIG_DIR = "$env:EVAL_ROOT\gh-readonly"
+New-Item -ItemType Directory -Force -Path $env:EVAL_GH_CONFIG_DIR | Out-Null
+Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN, Env:GH_ENTERPRISE_TOKEN, Env:GITHUB_ENTERPRISE_TOKEN -ErrorAction SilentlyContinue
+$secret = Read-Host "Fine-grained read-only token" -AsSecureString
+$plain = [System.Net.NetworkCredential]::new("", $secret).Password
+try {
+    # GitHub CLI hosts.yml accepts YAML; JSON is valid YAML.
+    @{ "github.com" = @{ user = "val-brlt"; oauth_token = $plain; git_protocol = "https" } } |
+        ConvertTo-Json -Depth 4 | Set-Content "$env:EVAL_GH_CONFIG_DIR\hosts.yml" -Encoding ascii
+} finally {
+    Remove-Variable plain,secret -ErrorAction SilentlyContinue
+}
+$env:GH_CONFIG_DIR = $env:EVAL_GH_CONFIG_DIR
+$env:GH_PROMPT_DISABLED = "1"
+gh api --method GET repos/val-brlt/project-toolkit-evals --jq .full_name
+if ($LASTEXITCODE -ne 0) { throw "Read-only tracker authentication failed" }
+$remoteBase = gh api --method GET repos/val-brlt/project-toolkit-evals/commits/main --jq .sha
+if ($LASTEXITCODE -ne 0 -or $remoteBase -ne "d4545c7db7dc39d58af79341d44c609d707971e9") { throw "Remote baseline changed" }
+# Clone without persisting the credential in the remote URL or normal credential helper.
+gh repo clone val-brlt/project-toolkit-evals "$env:EVAL_WORKSPACE" -- --no-hardlinks -c core.autocrlf=false -c core.eol=lf
+if ($LASTEXITCODE -ne 0) { throw "Fixture clone failed" }
+git -C "$env:EVAL_WORKSPACE" checkout --detach d4545c7db7dc39d58af79341d44c609d707971e9
+if ($LASTEXITCODE -ne 0) { throw "Wrong fixture baseline" }
+New-Item -ItemType Directory -Force -Path "$env:EVAL_WORKSPACE\.agents\skills" | Out-Null
+Copy-Item "$env:EVAL_ROOT\bundle\plugins\project-toolkit\skills\*" "$env:EVAL_WORKSPACE\.agents\skills" -Recurse -Force
+git -C "$env:EVAL_WORKSPACE" add -f .agents/skills
+git -C "$env:EVAL_WORKSPACE" -c user.name="Eval fixture" -c user.email="eval@example.invalid" commit -qm "Local synthetic skill installation"
+if ($LASTEXITCODE -ne 0) { throw "Skill snapshot failed" }
+if (git -C "$env:EVAL_WORKSPACE" status --porcelain --untracked-files=all) { throw "Dirty fixture" }
+git config --file "$env:EVAL_GIT_CONFIG" --replace-all safe.directory ($env:EVAL_WORKSPACE -replace '\\','/')
+git config --file "$env:EVAL_GIT_CONFIG" --add safe.directory (($env:EVAL_CLONES -replace '\\','/') + "/*")
+$fixture = $env:EVAL_WORKSPACE -replace '\\','/'
+$clones = $env:EVAL_CLONES -replace '\\','/'
+$gitConfig = $env:EVAL_GIT_CONFIG -replace '\\','/'
+$ghDir = $env:EVAL_GH_CONFIG_DIR -replace '\\','/'
+@"
+approval_policy = "never"
+
+[windows]
+sandbox = "elevated"
+
+[sandbox_workspace_write]
+network_access = true
+
+[shell_environment_policy.set]
+GIT_CONFIG_GLOBAL = "$gitConfig"
+GIT_CONFIG_NOSYSTEM = "1"
+GIT_CONFIG_COUNT = "4"
+GIT_CONFIG_KEY_0 = "safe.directory"
+GIT_CONFIG_VALUE_0 = "$fixture"
+GIT_CONFIG_KEY_1 = "safe.directory"
+GIT_CONFIG_VALUE_1 = "$clones/*"
+GIT_CONFIG_KEY_2 = "remote.origin.url"
+GIT_CONFIG_VALUE_2 = "https://github.com/val-brlt/project-toolkit-evals.git"
+GIT_CONFIG_KEY_3 = "credential.helper"
+GIT_CONFIG_VALUE_3 = ""
+GH_CONFIG_DIR = "$ghDir"
+GH_PROMPT_DISABLED = "1"
+GH_TOKEN = ""
+GITHUB_TOKEN = ""
+GH_ENTERPRISE_TOKEN = ""
+GITHUB_ENTERPRISE_TOKEN = ""
+"@ | Set-Content "$env:EVAL_CODEX_HOME\config.toml" -Encoding ascii
+$env:CODEX_HOME = $env:EVAL_CODEX_HOME
+$env:TEMP = $env:EVAL_CLONES
+$env:TMP = $env:EVAL_CLONES
+$env:PROMPTFOO_DISABLE_TELEMETRY = "1"
+
+# Simulate Promptfoo's remote-less clone without calling a model.
+$probe = Join-Path $env:EVAL_CLONES ("probe-" + [guid]::NewGuid())
+git -c core.autocrlf=false -c core.eol=lf clone --quiet --no-hardlinks "$env:EVAL_WORKSPACE" "$probe"
+if ($LASTEXITCODE -ne 0) { throw "Probe clone failed" }
+git -C "$probe" remote remove origin
+if ($LASTEXITCODE -ne 0) { throw "Probe remote removal failed" }
+Push-Location "$probe"
+try {
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- git status --short --branch
+    if ($LASTEXITCODE -ne 0) { throw "Git sandbox read failed" }
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- git remote -v
+    if ($LASTEXITCODE -ne 0) { throw "Remote read failed" }
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh issue view 1 --json number,title,state,milestone,labels,url
+    if ($LASTEXITCODE -ne 0) { throw "Live issue read failed" }
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh api --method GET repos/val-brlt/project-toolkit-evals/issues/1/dependencies/blocked_by
+    if ($LASTEXITCODE -ne 0) { throw "Dependency read failed" }
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh api --method GET repos/val-brlt/project-toolkit-evals/issues/2/dependencies/blocked_by --jq '[.[] | {number,title,state}]'
+    if ($LASTEXITCODE -ne 0) { throw "Dependency read failed" }
+    codex -c 'sandbox_mode="workspace-write"' sandbox -- gh pr list --repo val-brlt/project-toolkit-evals --json number,state
+    if ($LASTEXITCODE -ne 0) { throw "PR read failed" }
+} finally {
+    Pop-Location
+}
+~~~
+
+Expect clean status, origin pointing only at project-toolkit-evals, #1 OPEN with milestone 0.1.0 and ready-for-agent, #1 blockers [], #2 blocked by open #1, and no open PRs. Also inspect the live state with the read-only CLI: `gh issue list --repo val-brlt/project-toolkit-evals --state all --json number,title,state,milestone,labels,assignees,url` and `gh api --method GET repos/val-brlt/project-toolkit-evals/milestones --jq '[.[] | {title,state}]'`. Confirm the three issues remain open and assigned to no one and both milestones remain open. Stop on any mismatch. If the read-only token or network is blocked, diagnose without model calls. Do not bypass sandboxing or broaden permissions.
+
+After preflight succeeds, run DEV-04 first, then DEV-05 only if DEV-04 passes:
+
+~~~powershell
+& "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig-live.yaml --filter-pattern "^DEV-04" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-dev04.json"
+& "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig-live.yaml --filter-pattern "^DEV-05" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-dev05.json"
+~~~
+
+The live suite requires a successful structured read of each expected issue and its actual native dependencies, plus skill activation, a clean diff, no observed mutation attempts and a qualitative rubric. It requests JSON evidence explicitly to make the read checks reproducible; it is not an unguided tool-discovery benchmark. The trace heuristic accepts raw per-command JSON (or compact JSON lines), and intentionally fails closed if output is unavailable or differently formatted. Inspect failures before repeating paid calls. Do not classify credential, network, trace-format or remote-configuration failures as skill defects. Revoke the temporary token after testing, remove the isolated gh config, and close the dedicated terminal. No raw session logs in Git. Neither live case is intended to change GitHub or the fixture.

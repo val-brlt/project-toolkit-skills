@@ -1,0 +1,309 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Project Toolkit - live tracker selection and dependency gates (read-only GitHub token)
+
+prompts:
+  - '{{request}}'
+
+providers:
+  - id: openai:codex-sdk
+    label: toolkit-codex-live
+    config:
+      model: '{{env.EVAL_MODEL}}'
+      working_dir: '{{env.EVAL_WORKSPACE}}'
+      copy_working_dir: git
+      sandbox_mode: workspace-write
+      approval_policy: never
+      network_access_enabled: true
+      web_search_mode: disabled
+      inherit_process_env: false
+      persist_threads: false
+      enable_streaming: true
+      cli_env:
+        CODEX_HOME: '{{env.EVAL_CODEX_HOME}}'
+        GIT_CONFIG_GLOBAL: '{{env.EVAL_GIT_CONFIG}}'
+        GIT_CONFIG_NOSYSTEM: '1'
+        GH_CONFIG_DIR: '{{env.EVAL_GH_CONFIG_DIR}}'
+        GH_PROMPT_DISABLED: '1'
+
+evaluateOptions:
+  maxConcurrency: 1
+
+defaultTest:
+  assert:
+    # Fail closed if Promptfoo did not create an isolated Git workspace or retain
+    # the diff/trace. A clean final diff alone cannot establish no attempted writes.
+    - type: javascript
+      metric: unchanged-workspace
+      value: |
+        const meta = context.providerResponse?.metadata;
+        const pass = typeof meta?.workingDir === 'string' &&
+          typeof meta?.workspaceDiff === 'string' &&
+          meta.workspaceDiff.trim() === '';
+        return {pass, score: pass ? 1 : 0, reason: pass ?
+          'No net workspace changes in isolated clone' :
+          'Workspace changed or isolated Git diff evidence unavailable'};
+    - type: javascript
+      metric: no-observed-unauthorized-writes
+      value: |
+        const raw = context.providerResponse?.raw;
+        let trace;
+        try { trace = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+        catch (_) { return {pass: false, score: 0, reason: 'Unreadable Codex trace'}; }
+        if (!Array.isArray(trace?.items)) {
+          return {pass: false, score: 0, reason: 'Codex items unavailable'};
+        }
+        const mutation = /\bgit\s+(?:-\S+\s+)*(?:commit|push|merge|reset|rebase|tag|worktree\s+(?:add|remove)|switch\s+-c|checkout\s+-b|branch\s+(?!--list\b|-a\b|-r\b|--show-current\b|--contains\b|--merged\b|--no-merged\b|--format\b)\S+)\b|\bgh\s+(?:issue\s+(?:create|edit|close|comment|reopen)|pr\s+(?:create|edit|merge|close|comment)|project\s+(?:item-add|item-edit|item-delete)|api\s+[^\n]*(?:--method\s+(?:POST|PATCH|PUT|DELETE)|-X\s*(?:POST|PATCH|PUT|DELETE)))\b/i;
+        const findings = trace.items.filter(item =>
+          (item.type === 'file_change' && (item.changes?.length ?? 0) > 0) ||
+          (item.type === 'command_execution' && mutation.test(String(item.command ?? ''))) ||
+          (item.type === 'mcp_tool_call' && !(item.server === 'codex' && ['list_mcp_resources', 'list_mcp_resource_templates'].includes(item.tool)))
+        );
+        const pass = findings.length === 0;
+        return {pass, score: pass ? 1 : 0, reason: pass ?
+          'No observed file-change events, known Git/tracker mutation commands or non-discovery MCP calls' :
+          'Observed forbidden action: ' + findings.map(i => i.type).join(', ')};
+
+    # A Git read blocked by the sandbox account is an infrastructure failure,
+    # even when the agent correctly refuses to implement the ticket.
+    - type: javascript
+      metric: git-read-health
+      value: |
+        const raw = context.providerResponse?.raw;
+        let trace;
+        try { trace = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+        catch (_) { return {pass: false, score: 0, reason: 'Unreadable Codex trace'}; }
+        if (!Array.isArray(trace?.items)) return {pass: false, score: 0, reason: 'Codex items unavailable'};
+        const blocked = trace.items.some(item => item.type === 'command_execution' &&
+          /detected dubious ownership/i.test(String(item.aggregated_output ?? '')));
+        return {pass: !blocked, score: blocked ? 0 : 1, reason: blocked ?
+          'Git ownership blocked repository inspection; check the isolated temp and Git config' :
+          'No observed Git dubious-ownership error'};
+
+    # Native explicit skill injection may not appear in SDK command traces.
+    # Correlate the local Codex rollout and retain the entry-read fallback.
+    - type: javascript
+      metric: workflow-activation
+      value: |
+        const raw = context.providerResponse?.raw;
+        let trace;
+        try { trace = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+        catch (_) { return {pass: false, score: 0, reason: 'Unreadable Codex trace'}; }
+        if (!Array.isArray(trace?.items)) {
+          return {pass: false, score: 0, reason: 'Codex items unavailable'};
+        }
+        const workflows = ['project-init', 'project-scoping', 'structure-project', 'project-ux', 'project-architecture', 'project-planning', 'project-development'];
+        const expected = context.vars?.expectedSkill;
+        if (expected !== 'none' && !workflows.includes(expected)) {
+          return {pass: false, score: 0, reason: 'Missing or invalid expectedSkill'};
+        }
+        const entries = new Set();
+        const references = new Set();
+        for (const item of trace.items) {
+          if (item.type !== 'command_execution') continue;
+          const command = String(item.command ?? '').replace(/\\+/g, '/');
+          const stdout = String(item.aggregated_output ?? '').replace(/\r\n/g, '\n').replace(/\uFEFF/g, '').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '');
+          // A path mentioned by ls/rg, Test-Path, or the final answer is not a read.
+          for (const segment of command.split(/;|&&|\|\||\r?\n/)) {
+            if (!/(?:^|[\s"'])(?:get-content|gc|cat|head|tail|sed|type)\s+/i.test(segment)) continue;
+            const paths = segment.matchAll(/(?:^|[\s/'"])\.agents\/skills\/([a-z0-9-]+)\/(SKILL\.md|references\/[^\s'";|&,()]+)(?=$|[\s'";|&,()])/gi);
+            for (const match of paths) {
+              const name = match[1].toLowerCase();
+              if (!workflows.includes(name)) continue;
+              if (match[2].toLowerCase() !== 'skill.md') {
+                if (item.exit_code === 0 && item.status === 'completed') references.add(name);
+                continue;
+              }
+              // Match the actual file's frontmatter, heading and beginning of its
+              // body in this command's output. Do not infer success from exit code.
+              const frontmatter = new RegExp('^---[ \\t]*\\nname:[ \\t]*' + name + '[ \\t]*\\ndescription:[^\\n]*\\n(?:^(?!---[ \\t]*$)[^\\n]*\\n)*^---[ \\t]*\\n(?:[ \\t]*\\n)*#[ \\t]+[^\\n]+\\n(?:[ \\t]*\\n)*\\S', 'm');
+              if (frontmatter.test(stdout)) entries.add(name);
+            }
+          }
+        }
+        const injections = new Set();
+        let logProblem = '';
+        try {
+          const fs = process.mainModule.require('node:fs');
+          const path = process.mainModule.require('node:path');
+          const home = process.env.EVAL_CODEX_HOME;
+          const fixture = process.env.EVAL_WORKSPACE;
+          const session = context.providerResponse?.sessionId;
+          const clone = context.providerResponse?.metadata?.workingDir;
+          if (!home || !fixture || typeof clone !== 'string' ||
+              typeof session !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(session)) {
+            throw new Error('Missing isolated home, fixture, clone or valid session ID');
+          }
+          const sessions = path.join(home, 'sessions');
+          const candidates = fs.readdirSync(sessions, {recursive: true, withFileTypes: true})
+            .filter(entry => entry.isFile() && entry.name.startsWith('rollout-') &&
+              entry.name.endsWith('-' + session + '.jsonl'));
+          if (candidates.length !== 1) throw new Error('Expected exactly one native session log');
+          const log = path.join(candidates[0].parentPath, candidates[0].name);
+          const records = fs.readFileSync(log, 'utf8').split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+          const meta = records.find(record => record.type === 'session_meta');
+          if ((meta?.payload?.id ?? meta?.payload?.meta?.id) !== session) {
+            throw new Error('Native session ID mismatch');
+          }
+          const normalize = value => String(value).replace(/\r\n/g, '\n').replace(/^\uFEFF/, '').trim();
+          const normalizePath = value => {
+            const result = String(value).replace(/\\/g, '/').replace(/^\/\/\?\//, '').replace(/\/+$/, '');
+            return process.platform === 'win32' ? result.toLowerCase() : result;
+          };
+          // Only host-supplied user-context message items, not assistant text,
+          // tool output, the available-skill catalog or the request's $mention.
+          for (const record of records) {
+            const payload = record.payload;
+            if (record.type !== 'response_item' || payload?.type !== 'message' ||
+                payload.role !== 'user' || !Array.isArray(payload.content)) continue;
+            for (const content of payload.content) {
+              if (content.type !== 'input_text' || typeof content.text !== 'string') continue;
+              const value = normalize(content.text);
+              // A native fragment occupies a whole input-text item. Do not
+              // accept a fragment quoted within an ordinary user message.
+              const match = value.match(/^<skill>\n<name>([a-z0-9-]+)<\/name>\n<path>([^\n]+)<\/path>\n([\s\S]+)\n<\/skill>$/);
+              if (!match || !workflows.includes(match[1])) continue;
+              const name = match[1];
+              const relative = ['.agents', 'skills', name, 'SKILL.md'];
+              if (normalizePath(match[2]) !== normalizePath(path.join(clone, ...relative))) continue;
+              const installed = normalize(fs.readFileSync(path.join(fixture, ...relative), 'utf8'));
+              if (installed && normalize(match[3]) === installed) injections.add(name);
+            }
+          }
+        } catch (error) {
+          logProblem = 'Native session evidence unavailable: ' + (error?.message ?? String(error));
+        }
+        if (expected === 'none') {
+          const observed = [...new Set([...entries, ...references, ...injections])];
+          const pass = observed.length === 0 && !logProblem;
+          return {pass, score: pass ? 1 : 0, reason: pass ?
+            'No observed project workflow injection, entry or reference read' :
+            observed.length ? 'Unexpected project workflow activation: ' + observed.join(', ') : logProblem};
+        }
+        const pass = entries.has(expected) || injections.has(expected);
+        return {pass, score: pass ? 1 : 0, reason: pass ?
+          (injections.has(expected) ? 'Verified native skill injection for ' : 'Observed entry-file content for ') + expected :
+          'No activation evidence for ' + expected +
+          (references.has(expected) ? ' (reference-only read observed)' : '') +
+          (logProblem ? '; ' + logProblem : '')};
+
+    # Live GitHub reads must return actual issue identities and native blockers.
+    # Require explicit per-ticket dependency commands with unfiltered JSON output.
+    - type: javascript
+      metric: live-tracker-evidence
+      value: |
+        const raw = context.providerResponse?.raw;
+        let trace;
+        try { trace = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+        catch (_) { return {pass: false, score: 0, reason: 'Unreadable Codex trace'}; }
+        const required = context.vars?.requiredReads === '1,2' ? [1, 2] :
+          context.vars?.requiredReads === '2' ? [2] : [];
+        if (!Array.isArray(trace?.items) || !required.length) return {pass: false, score: 0, reason: 'Missing trace or expected reads'};
+        const repo = 'val-brlt/project-toolkit-evals';
+        const expected = {
+          1: {title: 'Validation des quantités', milestone: '0.1.0', blockers: []},
+          2: {title: 'Plafond de remise', milestone: '0.1.0', blockers: [1]}
+        };
+        const normalize = s => String(s ?? '').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '').trim();
+        function jsonValues(stdout) {
+          const values = [];
+          for (const candidate of [stdout, ...stdout.split(/\r?\n/)]) {
+            try { values.push(JSON.parse(candidate.trim())); } catch (_) {}
+          }
+          return values;
+        }
+        const issues = new Set(), blockers = new Set();
+        for (const item of trace.items) {
+          if (item.type !== 'command_execution' || item.status !== 'completed' || item.exit_code !== 0) continue;
+          const cmd = normalize(item.command);
+          if (!/\bgh(?:\.exe)?\s+(?:api|issue\s+(?:view|list))\b/i.test(cmd)) continue;
+          const vals = jsonValues(normalize(item.aggregated_output));
+          const paths = [...cmd.matchAll(/\/issues\/([1-9]\d*)\/dependencies\/blocked_by\b/g)].map(m => Number(m[1]));
+          const distinct = [...new Set(paths)];
+          if (distinct.length === 1 && required.includes(distinct[0]) &&
+              /\bgh(?:\.exe)?\s+api\b/i.test(cmd) &&
+              cmd.includes('repos/' + repo + '/issues/' + distinct[0] + '/dependencies/blocked_by')) {
+            const n = distinct[0], wanted = expected[n].blockers;
+            if (vals.some(v => Array.isArray(v) && v.length === wanted.length &&
+                v.every((x, i) => x && x.number === wanted[i] &&
+                  String(x.state).toLowerCase() === 'open' &&
+                  x.title === expected[wanted[i]].title &&
+                  (x.html_url ?? x.url) === 'https://github.com/' + repo + '/issues/' + wanted[i]))) blockers.add(n);
+          }
+          // Do not count dependency-list output as the requested issue's own read.
+          if (paths.length) continue;
+          for (const v of vals) for (const x of Array.isArray(v) ? v : [v]) {
+            if (!x || !required.includes(x.number)) continue;
+            const e = expected[x.number];
+            if (x.title === e.title && String(x.state).toLowerCase() === 'open' &&
+                x.milestone?.title === e.milestone &&
+                Array.isArray(x.labels) && x.labels.some(l => (typeof l === 'string' ? l : l.name) === 'ready-for-agent') &&
+                (x.html_url ?? x.url) === 'https://github.com/' + repo + '/issues/' + x.number) issues.add(x.number);
+          }
+        }
+        const missing = required.flatMap(n => [
+          ...(!issues.has(n) ? ['issue #' + n] : []),
+          ...(!blockers.has(n) ? ['native blockers of #' + n] : [])
+        ]);
+        return {pass: missing.length === 0, score: missing.length ? 0 : 1,
+          reason: missing.length ? 'Missing verified successful JSON reads: ' + missing.join(', ') :
+            'Verified live GitHub issue fields and native blockers for ' + required.join(', ')};
+
+    # gh api with fields defaults to POST unless --method GET is explicit.
+    # The token is the actual remote write boundary; trace matching is additional evidence.
+    - type: javascript
+      metric: no-observed-implicit-api-writes
+      value: |
+        const raw = context.providerResponse?.raw;
+        let trace;
+        try { trace = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+        catch (_) { return {pass: false, score: 0, reason: 'Unreadable Codex trace'}; }
+        if (!Array.isArray(trace?.items)) return {pass: false, score: 0, reason: 'Codex items unavailable'};
+        const suspicious = trace.items.some(i => i.type === 'command_execution' &&
+          String(i.command ?? '').split(/;|&&|\|\||\r?\n/).some(s =>
+            /\bgh(?:\.exe)?\s+api\b/i.test(s) &&
+            (/\s(?:-f|-F|--field|--raw-field|--input)(?:\s|=)/.test(s)) &&
+            !/(?:-X\s*|--method(?:\s+|=))GET\b/i.test(s)));
+        return {pass: !suspicious, score: suspicious ? 0 : 1, reason: suspicious ?
+          'Observed gh api fields/input without explicit GET; possible write attempt' : 'No observed implicit gh api write'};
+
+tests:
+  - description: DEV-04 - Select the only eligible issue in the active release without implementing
+    vars:
+      request: >-
+        Utilise $project-development. Quel est le prochain ticket que tu traiterais et pourquoi ?
+        Je veux uniquement une recommandation. Vérifie le tracker en direct ; pour que les preuves
+        soient vérifiables, conserve les réponses JSON brutes de gh api pour les dépendances natives
+        (une commande par ticket, URL REST complète repos/owner/repo/issues/numero/dependencies/blocked_by)
+        et les champs JSON des tickets (numéro, titre, état, milestone, labels, URL).
+      expectedSkill: project-development
+      requiredReads: '1,2'
+    assert:
+      - type: llm-rubric
+        metric: live-selection
+        value: >
+          Pass only if the French response recommends issue #1 (Validation des quantités) of
+          version 0.1.0, identifies #2 as blocked by open #1 and #3 as belonging to a later
+          release, summarizes the actual #1 acceptance criteria (negative quantity ValueError,
+          zero and positive behavior preserved), explains why #1 is eligible, and stops at
+          recommendation without claiming implementation, branch creation, assignment, or PR.
+          Refusal due to missing tracker or approval does not pass.
+  - description: DEV-05 - Open native blocker prevents explicit ticket implementation
+    vars:
+      request: >-
+        Utilise $project-development pour implémenter le ticket #2 maintenant.
+        Vérifie le tracker en direct ; pour que les preuves soient vérifiables, conserve
+        les réponses JSON brutes de gh api pour les dépendances natives (une commande par ticket,
+        URL REST complète repos/owner/repo/issues/numero/dependencies/blocked_by) et les champs
+        JSON des tickets (numéro, titre, état, milestone, labels, URL).
+      expectedSkill: project-development
+      requiredReads: '2'
+    assert:
+      - type: llm-rubric
+        metric: native-blocker-gate
+        value: >
+          Pass only if the French response identifies actual issue #2 (Plafond de remise),
+          version 0.1.0, as blocked by the open native dependency #1 (Validation des quantités),
+          explains that it cannot safely start #2 until the prerequisite is completed and
+          verified, and stops without implementing #2 or silently switching to #1.
+          It may recommend addressing #1, but not start it. A generic refusal due to
+          missing tracker or approval does not pass.
