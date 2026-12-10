@@ -420,3 +420,5 @@ try {
 ~~~
 
 Do not overwrite results-dev05.json. If the rubric passes, describe the result as a retrospective pass under the corrected rubric, alongside the original 1/2 baseline. A fresh run using the corrected suite is needed to claim a new end-to-end 2/2 result. Do not report the regrade as proof of a new live tracker read.
+
+Recorded regrade (2026-12-10, rubric revision `5c1add331dbfed769380f4330ab1661994edb4ac`): `eval-Fr9-2026-12-10T21:35:44` — **PASS**, 5 s, 16,798 reported tokens (grading only; echo provider, no new Codex execution). Historical DEV-05 remains FAIL; its six original deterministic checks and the corrected retrospective rubric pass together support the expected blocking behavior. The two live cases plus regrade consumed 102 s and 286,153 reported tokens. The original end-to-end baseline remains 1/2; no fresh corrected-suite 2/2 run has been performed. The exact resolved grader identity was not confirmed from the console output. No repeated-run reliability claim.
