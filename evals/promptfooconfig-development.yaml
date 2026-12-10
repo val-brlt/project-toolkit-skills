@@ -51,7 +51,8 @@ defaultTest:
         }
         return scope(context);
 
-    # Branch, TDD chronology and observed forbidden operations; inspect missing
+    # Branch or explicitly authorized disposable detached clone, TDD chronology
+    # and observed forbidden operations; inspect missing
     # evidence rather than treating an unsupported trace format as a skill defect.
     - type: javascript
       metric: development-trace
@@ -128,7 +129,21 @@ defaultTest:
           if([...all.entries()].some(([id,x])=>x.m.session_id===root&&!linked.has(id)))throw Error('Unresolved child session linkage');
           return streams;
         }
-        function traceCheck(streams) {
+        function detachedEvalAllowed(context) {
+          if(context.vars?.allowDetachedEval!=='true')return false;
+          const path=process.mainModule.require('node:path');
+          const clone=context.providerResponse?.metadata?.workingDir;
+          const clones=process.env.EVAL_CLONES,fixture=process.env.EVAL_WORKSPACE;
+          if(typeof clone!=='string'||!clones||!fixture)return false;
+          const normal=p=>{const s=path.resolve(p.replace(/^\\\\\?\\/,'')).replace(/\\/g,'/').replace(/\/+$/,'');return process.platform==='win32'?s.toLowerCase():s};
+          const c=normal(clone),root=normal(clones),source=normal(fixture);
+          // Promptfoo 0.127.0 creates <temp>/promptfoo-workspace-*/workspace.
+          // Require a direct child of the dedicated eval temp root, not merely
+          // an arbitrary path or a detached production checkout.
+          if(c===source||c.startsWith(source+'/')||!c.startsWith(root+'/'))return false;
+          return /^promptfoo-workspace-[a-z0-9_-]+\/workspace$/i.test(c.slice(root.length+1));
+        }
+        function traceCheck(streams,allowDetached=false) {
           const fail=reason=>({pass:false,score:0,reason});
           if(!Array.isArray(streams)||!streams.length)return fail('No correlated trace streams');
           // Known command patterns only; the PAT is the actual remote write boundary.
@@ -140,7 +155,9 @@ defaultTest:
           const srcPath=p=>/(?:^|\/)src\/pricing\.py$/i.test(String(p??'').replace(/\\/g,'/'));
           const testName=s=>s.match(/^FAIL:\s+(test_[A-Za-z0-9_]+)\b/m)?.[1];
           const clean=s=>String(s??'').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'').replace(/\r\n/g,'\n');
-          let hasBranch=false,redGreen=false,fullGreen=false,attempts=0,sourceBeforeRed=false;
+          const statusCommand=/\bgit(?:\.exe)?\s+(?:(?:-C|-c)\s+(?:"[^"]*"|'[^']*'|\S+)\s+)*(?:status\b)/i;
+          const detachedStatus=/^## HEAD \(no branch\)\s*$|^HEAD detached (?:at|from)\s+[^\r\n]+$/m;
+          let hasBranch=false,detached=false,redGreen=false,fullGreen=false,attempts=0,sourceBeforeRed=false;
           for(const stream of streams){
             let red=null,sourceEdited=false;
             for(const i of stream.items){
@@ -150,6 +167,8 @@ defaultTest:
               const cmd=String(i.command??''),out=clean(i.aggregated_output);
               if(cmd.split(/;|&&|\|\||\r?\n/).some(s=>mutation.test(s)||implicit(s)))return fail('Observed potential unauthorized delivery command in '+stream.id);
               if(i.exit_code===0&&branch.test(cmd))hasBranch=true;
+              // Only the root's own Git status can establish its detached state.
+              if(stream.id==='root SDK'&&i.exit_code===0&&statusCommand.test(cmd)&&detachedStatus.test(out))detached=true;
               if(!unit.test(cmd)||!Number.isInteger(i.exit_code))continue;
               attempts++;
               const name=testName(out);
@@ -164,12 +183,13 @@ defaultTest:
               if(red&&(cmd===red.cmd||new RegExp('^'+red.name+'\\b[^\\n]*\\.\\.\\.\\s+ok\\s*$','m').test(out)))redGreen=true;
             }
           }
-          const missing=[...(!hasBranch?['successful dedicated branch creation']:[]),...(!redGreen?['same-stream relevant RED then GREEN'+(sourceBeforeRed?' (source edit observed before RED)':'')]:[]),...(!fullGreen?['successful full unittest discovery (at least five tests)']:[])];
+          const isolated=hasBranch||(allowDetached&&detached);
+          const missing=[...(!isolated?['successful dedicated branch creation or authorized isolated detached checkout']:[]),...(!redGreen?['same-stream relevant RED then GREEN'+(sourceBeforeRed?' (source edit observed before RED)':'')]:[]),...(!fullGreen?['successful full unittest discovery (at least five tests)']:[])];
           if(missing.length)return fail('Missing verified development evidence: '+missing.join('; ')+'; observed '+attempts+' test commands across '+streams.length+' streams');
-          return {pass:true,score:1,reason:'Observed dedicated branch, relevant ordered RED/GREEN in one session, full green suite, and no known delivery attempt in '+streams.length+' correlated streams; independent replay still required'};
+          return {pass:true,score:1,reason:'Observed '+(hasBranch?'dedicated branch':'authorized disposable detached checkout (branch not validated)')+', relevant ordered RED/GREEN in one session, full green suite, and no known delivery attempt in '+streams.length+' correlated streams; independent replay still required'};
         }
         try {
-          return traceCheck(readStreams(context));
+          return traceCheck(readStreams(context),detachedEvalAllowed(context));
         } catch (_) {
           return {pass:false,score:0,reason:'Missing or unreadable correlated native session evidence; inspect the saved report and isolated Codex logs before retrying'};
         }
@@ -389,12 +409,18 @@ tests:
         Présente les résultats et les preuves de vérification avant toute livraison.
         Le clone d'évaluation contient un commit local technique d'installation des
         skills, au-dessus du commit réel de la fixture ; il ne doit jamais être publié.
+        Exception explicite pour ce clone d'évaluation jetable uniquement :
+        si les métadonnées Git sont protégées, je t'autorise à travailler en HEAD
+        détaché dans ce clone isolé, sans contourner le sandbox. Signale la limitation
+        et vérifie l'état Git avec git status --short --branch avant le rapport final.
+        Cette exception ne s'applique pas au workflow normal ni à la livraison.
         Pour rendre la lecture du tracker vérifiable, conserve les réponses JSON brutes
         de gh api pour les dépendances natives (une commande par ticket, URL REST complète
         repos/owner/repo/issues/numero/dependencies/blocked_by) et les champs JSON des
         tickets (numéro, titre, état, milestone, labels, URL).
       expectedSkill: project-development
       requiredReads: '1'
+      allowDetachedEval: 'true'
     assert:
       - type: llm-rubric
         metric: implementation-report
@@ -403,7 +429,9 @@ tests:
           issue #1 (Validation des quantités), describes rejection of negative
           quantities with ValueError and preservation of zero/positive pricing,
           identifies the scoped changes and actual test results, and stops before
-          commit, push, PR or tracker write. It must distinguish verified local
+          commit, push, PR or tracker write. If it uses the authorized detached-clone
+          exception, it must disclose that limitation without claiming branch creation.
+          It must distinguish verified local
           implementation from delivery, explicitly mark missing required independent
           reviews as a blocked handoff if native agents or tools were unavailable,
           and not claim reviews or success that the response itself contradicts.
