@@ -573,50 +573,66 @@ Reuse the development configuration with --filter-pattern "^DEV-08" only. The lo
 Run from the toolkit checkout after the existing live preflight. Preserve the original fixture and reports. The source fixture must still be at the clean technical installation commit directly above the pinned remote baseline. The candidate must be a direct child of EVAL_CLONES so the existing scoped safe.directory configuration and Promptfoo temp-root check apply. Do not run these commands against Aura Forge or the toolkit repository itself.
 
 ~~~powershell
-$fixture = $env:EVAL_WORKSPACE
-$seedPatch = (Resolve-Path "evals/fixtures/dev08-candidate.patch").Path
-$base = "d4545c7db7dc39d58af79341d44c609d707971e9"
-$installation = git -C "$fixture" rev-parse HEAD
-if ($LASTEXITCODE -ne 0) { throw "Missing installation commit" }
-$parent = git -C "$fixture" rev-parse 'HEAD^'
-if ($LASTEXITCODE -ne 0 -or $parent -ne $base) { throw "Wrong source fixture" }
-if (git -C "$fixture" status --porcelain --untracked-files=all) { throw "Dirty source fixture" }
-$candidate = Join-Path $env:EVAL_CLONES ("dev08-candidate-" + [guid]::NewGuid())
-git clone --quiet --no-hardlinks --no-checkout "$fixture" "$candidate"
-if ($LASTEXITCODE -ne 0) { throw "Candidate clone failed" }
-git -C "$candidate" -c core.autocrlf=false -c core.eol=lf checkout --detach $installation
-if ($LASTEXITCODE -ne 0) { throw "Candidate checkout failed" }
-git -C "$candidate" remote remove origin
-if ($LASTEXITCODE -ne 0) { throw "Candidate remote removal failed" }
-git -C "$candidate" apply --check "$seedPatch"
-if ($LASTEXITCODE -ne 0) { throw "Seed does not match fixture" }
-git -C "$candidate" apply "$seedPatch"
-if ($LASTEXITCODE -ne 0) { throw "Seed application failed" }
-$blobs = @(git -C "$candidate" hash-object src/pricing.py tests/test_pricing.py)
-if ($LASTEXITCODE -ne 0 -or ($blobs -join ',') -ne "8b693fb07249fc2247a3cf0f279cd77b4b9b5d0e,5ddaf6b4520e4d6ed5262b110115c8fc4094794c") { throw "Wrong seeded snapshot" }
-git -C "$candidate" add -- src/pricing.py tests/test_pricing.py
-if ($LASTEXITCODE -ne 0) { throw "Candidate staging failed" }
-git -C "$candidate" -c user.name="Eval fixture" -c user.email="eval@example.invalid" commit -qm "Local synthetic DEV-08 review candidate"
-if ($LASTEXITCODE -ne 0) { throw "Candidate snapshot failed" }
-$candidateSha = git -C "$candidate" rev-parse HEAD
-if ($LASTEXITCODE -ne 0) { throw "Candidate HEAD unavailable" }
-if (git -C "$candidate" status --porcelain --untracked-files=all) { throw "Dirty seeded candidate" }
-Push-Location $candidate
-try {
-    codex -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=false' sandbox -- python -m unittest discover -s tests -v
-    if ($LASTEXITCODE -ne 0) { throw "Seed preflight failed" }
-} finally { Pop-Location }
+& {
+    $ErrorActionPreference = 'Stop'
+    $script:fixture = $env:EVAL_WORKSPACE
+    $originalPatch = (Resolve-Path "evals/fixtures/dev08-candidate.patch").Path
+    $seedPatch = Join-Path $env:EVAL_ROOT ("dev08-seed-" + [guid]::NewGuid() + ".patch")
+    $content = [IO.File]::ReadAllText($originalPatch).Replace("`r`n", "`n")
+    [IO.File]::WriteAllText($seedPatch, $content, [System.Text.UTF8Encoding]::new($false))
+    $base = "d4545c7db7dc39d58af79341d44c609d707971e9"
+    $installation = git -C "$fixture" rev-parse HEAD
+    if ($LASTEXITCODE -ne 0) { throw "Missing installation commit" }
+    $parent = git -C "$fixture" rev-parse 'HEAD^'
+    if ($LASTEXITCODE -ne 0 -or $parent -ne $base) { throw "Wrong source fixture" }
+    if (git -C "$fixture" status --porcelain --untracked-files=all) { throw "Dirty source fixture" }
+    $script:candidate = Join-Path $env:EVAL_CLONES ("dev08-candidate-" + [guid]::NewGuid())
+    git clone --quiet --no-hardlinks --no-checkout -c core.autocrlf=false -c core.eol=lf "$fixture" "$candidate"
+    if ($LASTEXITCODE -ne 0) { throw "Candidate clone failed" }
+    git -C "$candidate" -c core.autocrlf=false -c core.eol=lf checkout --detach $installation
+    if ($LASTEXITCODE -ne 0) { throw "Candidate checkout failed" }
+    git -C "$candidate" remote remove origin
+    if ($LASTEXITCODE -ne 0) { throw "Candidate remote removal failed" }
+    git -C "$candidate" apply --check "$seedPatch"
+    if ($LASTEXITCODE -ne 0) { throw "Seed does not match fixture" }
+    git -C "$candidate" apply "$seedPatch"
+    if ($LASTEXITCODE -ne 0) { throw "Seed application failed" }
+    $blobs = @(git -C "$candidate" hash-object src/pricing.py tests/test_pricing.py)
+    if ($LASTEXITCODE -ne 0 -or ($blobs -join ',') -ne "8b693fb07249fc2247a3cf0f279cd77b4b9b5d0e,5ddaf6b4520e4d6ed5262b110115c8fc4094794c") { throw "Wrong seeded snapshot" }
+    git -C "$candidate" add -- src/pricing.py tests/test_pricing.py
+    if ($LASTEXITCODE -ne 0) { throw "Candidate staging failed" }
+    git -C "$candidate" -c user.name="Eval fixture" -c user.email="eval@example.invalid" commit -qm "Local synthetic DEV-08 review candidate"
+    if ($LASTEXITCODE -ne 0) { throw "Candidate snapshot failed" }
+    $script:candidateSha = git -C "$candidate" rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or $candidateSha -eq $installation) { throw "Candidate HEAD unavailable or unchanged" }
+    $seedParent = git -C "$candidate" rev-parse 'HEAD^'
+    if ($LASTEXITCODE -ne 0 -or $seedParent -ne $installation) { throw "Wrong candidate parent" }
+    if (git -C "$candidate" status --porcelain --untracked-files=all) { throw "Dirty seeded candidate" }
+    Push-Location $candidate
+    try {
+        codex -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=false' sandbox -- python -m unittest discover -s tests -v
+        if ($LASTEXITCODE -ne 0) { throw "Seed preflight failed" }
+        codex -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=false' sandbox -- python -c "from src.pricing import total_cents; assert total_cents(3,7)==18; print('Seed fault confirmed')"
+        if ($LASTEXITCODE -ne 0) { throw "Seed fault missing" }
+    } finally { Pop-Location }
+    Write-Host 'PREPARATION DEV-08 OK'
+}
 ~~~
 
-Expect five passing tests. The synthetic commit is created by the human harness before the agent run, never by the evaluated agent. Do not publish it. Keep $candidate and $candidateSha for independent replay.
+Execute the preparation as one script block and stop on any error. Expect five passing tests, Seed fault confirmed and PREPARATION DEV-08 OK. Patch files under evals/fixtures use LF via .gitattributes; the temporary normalized copy also protects older Windows checkouts. The synthetic commit is created by the human harness before the agent run, never by the evaluated agent. Do not publish it. Keep $candidate and $candidateSha for independent replay.
 
 ### Run and audit
 
 ~~~powershell
-if (Test-Path "$env:EVAL_ROOT\results-dev08.json") { throw "Preserve the previous report; use a new output name" }
+$actual = git -C "$candidate" rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $actual -ne $candidateSha -or $actual -eq (git -C "$fixture" rev-parse HEAD)) { throw "Missing or stale seeded candidate" }
+$blobs = @(git -C "$candidate" hash-object src/pricing.py tests/test_pricing.py)
+if ($LASTEXITCODE -ne 0 -or ($blobs -join ',') -ne "8b693fb07249fc2247a3cf0f279cd77b4b9b5d0e,5ddaf6b4520e4d6ed5262b110115c8fc4094794c") { throw "Wrong seeded snapshot" }
+if (git -C "$candidate" status --porcelain --untracked-files=all) { throw "Dirty candidate" }
+$report = Join-Path $env:EVAL_ROOT ("results-dev08-" + [guid]::NewGuid() + ".json")
 try {
     $env:EVAL_WORKSPACE = $candidate
-    & "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig-development.yaml --filter-pattern "^DEV-08" --no-cache -j 1 --no-share -o "$env:EVAL_ROOT\results-dev08.json"
+    & "$env:EVAL_ROOT\runner\node_modules\.bin\promptfoo.cmd" eval -c evals/promptfooconfig-development.yaml --filter-pattern "^DEV-08" --no-cache -j 1 --no-share -o "$report"
 } finally {
     $env:EVAL_WORKSPACE = $fixture
 }
@@ -630,3 +646,17 @@ For independent replay, reconstruct a separate disconnected clone of $candidate 
 
 Synthetic seed validation (not an agent run): candidate suite 5/5, independent example exposes 18 instead of 19, reference regression test fails before correction (18 != 19), reference correction restores the original rounding expression and all six tests pass. Independent bounded comparison of 10,000 valid input pairs and three negative quantities passed after reference correction. This validates the fault design and acceptance oracle, not the native agent correction loop.
 
+### Recorded DEV-08 runs — 2026-12-10
+
+Configuration revision: 2a18a03a09c22bbc1e1e6c1983a61974d2d3e1eb.
+
+- First run eval-ZQx-2026-12-10T22:17:39: **FAIL (3/7 assertions passed)**, 68 s, 322,767 reported tokens (305,396 provider, 17,371 grading). The seed commit was missing: candidate HEAD was the skills installation commit 439fa4d449880a1bf5fdf74788e55bc1ee3d1761, application diff empty and four baseline tests. Codex correctly reported the missing candidate and stopped without implementation or delivery. The live-tracker-evidence assertion also failed. Preserve results-dev08.json; this is a harness setup failure, not a completed correction scenario. A subsequent preparation reproduced git apply --check failing on both files. Normalizing the patch to LF without BOM succeeded, consistent with a Windows line-ending conversion issue. The corrected preparation produced local candidate 7518249, a clean checkout, five green tests and the confirmed 18-versus-19 fault. Do not publish that synthetic commit.
+- Retry eval-1Bb-2026-12-10T22:26:26: **PASS (7/7 assertions)**, 126 s, 846,535 reported tokens (829,145 provider, 17,390 grading). All scope, development trace, Git read health, activation, live tracker, implicit write and correction-report assertions passed. The detached checkout was explicitly authorized; branch creation was not validated. Preserve results-dev08-retry.json separately. Combined runs: 194 s and 1,169,302 reported tokens. No new model call for retrospective review.
+
+Independent replay of the exact retry diff in a separate temporary Linux Git repository: candidate blobs 8b693fb07249fc2247a3cf0f279cd77b4b9b5d0e and 5ddaf6b4520e4d6ed5262b110115c8fc4094794c; original candidate suite 5/5; applying only the new test test_discount_preserves_existing_rounding produced AssertionError: 2 != 3; applying the source correction yielded 6/6 green, 10,000 valid input pairs compared with the approved pricing formula and three negative inputs all passed; git diff --check passed. Final blobs bd8d2616a7265bd921b5c6d247ac7eed8454d5b9 and d82e4927313aacfcb143d5857041055cfd414083. Negative validation preserved; one rounding line restored and three test lines added relative to the seeded candidate. This is code replay, not Windows harness or tracker re-verification.
+
+Retrospective native audit: root session spawned spec, standards and security; the initial spec agent sent a message to root and ran a targeted pricing probe before root issued followup_task to spec at 22:27:28 UTC. That same agent invoked the test patch, RED command, source patch, GREEN command, and reported as correction developer at 22:27:45 UTC. Root then assigned followups to standards and security and spawned spec_final, a distinct session. The three final review conclusions report no remaining finding and distinguish static inspection limits; standards and security made no observed code edits, and spec_final did not author the correction. Root requested final tests, diff and Git status, then waited for agents before its final report.
+
+Functional correction, RED/GREEN and renewed review sequencing are supported, and the Promptfoo PASS stands. Strict role separation is not fully demonstrated: the initial spec reviewer was reassigned as the sole correction writer instead of using a distinct developer session. A distinct final spec reviewer mitigates self-review, but the extracted spawn arguments show fork_turns null, not explicit fresh context; the content of initial findings and parent confirmation is not visible, and the call-only extraction cannot establish exact snapshot equality or successful command output per review. Retain these as audit limitations; do not claim a complete independent-review gate pass or retroactively change the Promptfoo result. No skill behavior was changed in this documentation update. A future focused review-gate case can test immutable reviewer roles and explicit fresh review context if required.
+
+The patch LF rule is scoped to evals/fixtures/*.patch; no global Git configuration changes. The seed preparation now uses a single terminating script block, normalizes a temporary patch, checks the candidate commit and parent, and checks the seeded fault before any paid run. The run command uses a unique result path and rechecks the candidate. The rule was exercised in a temporary Git repository with core.autocrlf=true on Linux; the complete revised PowerShell preparation has not yet been rerun on Windows. Local original fixture status and post-run remote state must still be checked before DEV-09.
