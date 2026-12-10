@@ -14,7 +14,7 @@ Run only on explicit request. Coordinate one ticket in the actual application re
 
 Read [ticket selection](references/ticket-selection.md). Accept a specific issue or propose the next runnable one in the nearest active detailed release. A request to recommend/select alone is read-only. For an explicit implementation request with automatic selection, show the selected ticket, reason and target version before starting; do not require a separate routine approval. Verify live eligibility even for a supplied issue. If there is no runnable ticket, report blockers rather than inventing work. Reuse an existing resumable ticket workspace if valid.
 
-Inspect source approval and publication evidence, current issue, dependencies, relevant code/config/tests and applicable operational instructions. Establish a scoped branch/worktree and record the actual base revision, existing unrelated changes and safe commands as specified in [delivery](references/delivery.md). Do not alter unrelated work or silently move to a different repository.
+Inspect source approval and publication evidence, current issue, dependencies, relevant code/config/tests and applicable operational instructions. Establish and verify a scoped branch/worktree before code edits; if blocked, follow the explicit isolation/permission gate in [delivery](references/delivery.md). Record the actual base revision, unrelated changes and safe commands. Do not alter unrelated work or silently move to a different repository.
 
 ## B. Prepare the implementation plan
 
@@ -32,7 +32,7 @@ Read [quality gates](references/quality-gates.md). Run applicable repository-nat
 
 ## E. Resolve findings and reverify
 
-Keep review axes separate. Validate findings against evidence, assign blocking/nonblocking status and return confirmed in-scope fixes to the sole worker. Run affected tests and reviews again on the changed snapshot; rerun final relevant gates before completion. Stop for unresolved required checks, contradictory sources, material new decisions, or repeated nonconvergent failures (three unsuccessful attempts at the same underlying problem triggers human arbitration). Do not bypass controls or confuse a deferred finding with a resolved one.
+Keep review axes and native session roles separate. Validate findings against evidence, record the decision and return confirmed in-scope fixes to the sole Developer (spawn one if resuming review without a Developer). Never reassign a reviewer as the correction worker. Run affected tests and fresh independent reviews on the changed snapshot as specified in [agent delegation](references/agent-delegation.md); rerun final relevant gates before completion. Stop for unresolved required checks, contradictory sources, material new decisions, or repeated nonconvergent failures (three unsuccessful attempts at the same underlying problem triggers human arbitration). Do not bypass controls or confuse a deferred finding with a resolved one.
 
 ## F. Present the implementation and hand off
 
