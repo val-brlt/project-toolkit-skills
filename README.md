@@ -94,7 +94,7 @@ The seven first-party skills live in [`.agents/skills/`](.agents/skills/). Each 
 | Skill | When to use it | Key outputs |
 | :--- | :--- | :--- |
 | [`project-init`](.agents/skills/project-init/SKILL.md) | Set up a new or existing application repository | `AGENTS.md` conventions, tracker and domain documentation setup |
-| [`project-scoping`](.agents/skills/project-scoping/SKILL.md) | Define an MVP or functional evolution | Approved functional scope, modules, feature cards, backlog |
+| [`project-scoping`](.agents/skills/project-scoping/SKILL.md) | Define an MVP or functional evolution | Approved functional scope, modules, feature cards, backlog, agreed domain glossary updates when needed |
 | [`project-ux`](.agents/skills/project-ux/SKILL.md) | Design the approved user experience | Interactive HTML mockups, `UX-SUMMARY.md`, `UX-CONTRACT.json`, design system where applicable |
 | [`project-architecture`](.agents/skills/project-architecture/SKILL.md) | Turn scope and UX into technical decisions | Architecture, technical design, ADRs where needed, architecture contract |
 | [`project-planning`](.agents/skills/project-planning/SKILL.md) | Prepare implementation and delivery | `ROADMAP.md`, planning contract, reviewed GitHub issues and release plan |

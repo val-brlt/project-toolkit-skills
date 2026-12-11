@@ -27,7 +27,7 @@ For the methodological skills below, read and apply their instructions when thei
 
 **Core:**
 - `grilling` (Matt Pocock): resolve consequential unanswered constraints or choices using its frontier rounds.
-- `domain-modeling` (Matt Pocock): clarify new or contradictory domain terminology, maintain existing glossary and sparse ADRs when appropriate; do not duplicate the functional model.
+- `domain-modeling` (Matt Pocock): reuse the vocabulary agreed during scoping; clarify new or contradictory domain terminology only when material to the design. Record explicitly agreed terminology changes in the existing authoritative glossary through the architecture decision and document gates, preserving its format and context layout. Include any glossary delta in the reviewed package manifest. If a change alters approved business meaning or acceptance criteria, reconcile it with the functional owner before design approval; do not redefine product behavior in architecture. Keep glossary entries free of implementation details and use sparse ADRs when justified.
 - `codebase-design` (Matt Pocock): design high-leverage, testable modules, seams/interfaces and responsibilities. Evaluate alternatives against actual future change, not hypothetical abstraction.
 - `software-architecture` (magnus919): assess system qualities, options, topology, operational behavior, failure modes and evidence for consequential system-level choices. Scale review depth to risks.
 

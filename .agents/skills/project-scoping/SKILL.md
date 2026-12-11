@@ -29,7 +29,7 @@ Accept an idea, a source path, an existing MVP or a functional change request. R
 - Read already-approved release assignments as planning context using the shared conventions.
 - Record `initial_scope` or `scope_evolution`, known delivery evidence and unresolved status. Prior delivery is not a prerequisite for planning ahead. Resume answered questions and decisions rather than repeating interviews.
 
-Maintain resumable state under `.scratch/project-scoping/<project-slug>/<scope-id>/state.md`; reuse existing version-named workspaces when present. Track source paths, stage, findings, decisions, unanswered questions, summary/catalogue/doc approval, modified files and separate Git permissions. Read state first on restart. Keep drafts distinct from approved docs, never treat silence as consent, and do not store secrets.
+Maintain resumable state under `.scratch/project-scoping/<project-slug>/<scope-id>/state.md`; reuse existing version-named workspaces when present. Track source paths, stage, findings, decisions, unanswered questions, glossary paths and vocabulary decisions/provenance, summary/catalogue/doc approval, modified files and separate Git permissions. Read state first on restart. Keep drafts distinct from approved docs, never treat silence as consent, and do not store secrets.
 
 ## Workflow: independent gates for each scope change
 
@@ -37,7 +37,10 @@ Maintain resumable state under `.scratch/project-scoping/<project-slug>/<scope-i
 
 1. State the **functional objective**, scope ID and approved starting baseline in French; distinguish any already-approved delivery context.
 2. For a new MVP, define the global functional objective and success criteria. For an evolution, **focus on the delta**: capabilities, changed rules, carryovers, dependencies and exclusions. Do not reopen accepted decisions without an authorized revision. Release partitioning alone requires no new interview.
-3. Follow the `grilling` skill instructions for focused discovery and the `domain-modeling` instructions for vocabulary/decision modeling, using the Codex-compatible procedure above. Update glossary and justified ADRs only when appropriate. Do not force a fixed questionnaire or re-ask already answered questions.
+3. Follow the `grilling` skill instructions for focused discovery and the `domain-modeling` instructions for active vocabulary/decision modeling, using the Codex-compatible procedure above. Read its installed `GLOSSARY-FORMAT.md` when writing glossary entries. Do not force a fixed questionnaire or re-ask already answered questions. During each relevant interview round:
+   - Read the existing authoritative glossary (or `GLOSSARY-MAP.md` and relevant context glossaries) and compare the user's terms with its definitions. Challenge ambiguous, overloaded or conflicting terms and use concrete domain scenarios to clarify boundaries. Propose a canonical term, concise definition and aliases to avoid where useful; obtain an explicit user decision when meaning is new or changed.
+   - Capture agreed vocabulary as it crystallises in the resumable scratch state or a proposed glossary diff, not in a second canonical glossary. Respect this workflow's preview/apply gates: promote only agreed vocabulary to the authoritative glossary with the approved document manifest. Reuse existing terminology and paths, and follow the existing language/format conventions. For a new single-context project, propose root `GLOSSARY.md` when the first meaningful term is agreed; reuse established multi-context layouts. Do not create an empty glossary or force a glossary change when no new or changed domain term is needed.
+   - Keep proposals and unresolved meanings separate from agreed terms. Do not silently reinterpret an approved term or use an unresolved material distinction to claim affected behavior is approved. Keep glossary entries about domain meaning, not implementation details or duplicate acceptance criteria. Use ADRs sparingly according to `domain-modeling`.
 4. Keep cross-phase UX/architecture/implementation questions in a deferred list. Let the user stop an interview and declare coverage *partial* rather than pretending completeness. Clarify material ambiguity in approved behavior through observable examples: the relevant actor or starting state, action or event, expected outcome and meaningful rejection/failure or boundary cases. Focus on business behavior; defer test frameworks, implementation details and UI design to their owning phases. Reuse existing approved criteria instead of reopening unaffected scope.
 
 ### 2. Functional summary and approval gate
@@ -49,6 +52,7 @@ Update `.scratch/project-scoping/<project-slug>/<scope-id>/scoping-summary.md` c
 - Explicitly approved decisions, candidate proposals, rejected items and unresolved issues, with provenance.
 - MVP/change inclusions, exclusions, deferred/future work and user-verified dependencies; release assignments remain optional.
 - Observable functional acceptance criteria tied to the relevant requirement or business rule, covering the meaningful success, failure and boundary scenarios established during discovery. Use Given/When/Then only when it improves clarity; do not mandate a format, exhaustive test matrices or arbitrary numeric thresholds. Keep unsupported behaviors and consequential unanswered criteria explicitly proposed or unresolved until approved.
+- Agreed new or changed domain terms, their decision provenance, proposed canonical glossary path(s) and unresolved vocabulary that affects the scope. Reference existing unchanged terms instead of duplicating the glossary; explicitly report no glossary delta when none is needed.
 - Delivery assumptions **marked as assumptions**; coverage assessment (*complete* or *partial*).
 
 Keep this snapshot in its source language. Show it in French and request **explicit approval**. Approval of the summary does not approve proposed or unresolved requirements. Iterate on correction. Do not proceed without approval.
@@ -61,7 +65,7 @@ Follow [structure-project](../structure-project/SKILL.md) in `mode=preview` with
 
 ### 4. Document review and approval gate
 
-Present files, exact FEAT set, functional delta, audit results and scoped Git diff, including existing cards used by historical baselines. Ask for **explicit document approval**; route corrections through `structure-project`'s correction and audit procedure, then return for document approval. On approval, update the current scope document's `status: draft` to `approved` and show the metadata diff; **never** change delivery/development state or rewrite unrelated approvals. No automatic transition into UX.
+Present files, exact FEAT set, functional delta, any glossary changes and their consistency with approved requirements, audit results and scoped Git diff, including existing cards used by historical baselines. Ask for **explicit document approval**; route corrections through `structure-project`'s correction and audit procedure, then return for document approval. On approval, update the current scope document's `status: draft` to `approved` and show the metadata diff; **never** change delivery/development state or rewrite unrelated approvals. No automatic transition into UX.
 
 ### 5. Git permissions: always separate
 
