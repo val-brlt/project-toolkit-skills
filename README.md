@@ -2,13 +2,13 @@
 
 # Project Toolkit Skills
 
-**From software idea to verified, ticket-by-ticket implementation.**
+**From software idea to verified, incremental releases.**
 
-A collection of reusable agent workflows for scoping, designing, architecting, planning, and developing software projects.
+A collection of reusable agent workflows for scoping, designing, architecting, planning, developing, and releasing software projects.
 
 [![Distribution checks](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml/badge.svg?branch=main)](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)
 [![Agent](https://img.shields.io/badge/Agent-Codex-24292f)](https://developers.openai.com/codex/)
-[![Skills](https://img.shields.io/badge/Toolkit-7%20skills-0969da)](#skill-catalog)
+[![Skills](https://img.shields.io/badge/Toolkit-8%20skills-0969da)](#skill-catalog)
 
 [Quick start](#quick-start) · [Skill catalog](#skill-catalog) · [How it works](#how-it-works) · [Maintenance](#maintenance)
 
@@ -27,7 +27,7 @@ Coding agents are useful for implementation, but they still need a clear product
 ## Quick start
 
 > [!NOTE]
-> The installation commands target the generated `distribution` branch. They will work once the first approved distribution is published. Until then, `main` contains the source skills, not the complete installable bundle. See [publication](#publish-a-version).
+> The installation commands target the latest approved `distribution` branch. `main` contains source skills, not the complete installable bundle; new source changes become available after an approved [publication](evals/README.md#publish-a-version).
 
 Choose **one** installation method per Codex environment to avoid duplicate skills and hooks.
 
@@ -65,6 +65,9 @@ Use project-ux to design the approved scope.
 Use project-architecture to review the technical architecture.
 Use project-planning to turn the approved design into a release roadmap.
 Use project-development to implement the next runnable ticket.
+Use project-release to integrate PR #42.
+Use project-release to prepare version 0.1.0.
+Use project-release to publish the approved version 0.1.0.
 ```
 
 These are separate requests, not a command to run every stage automatically. For an existing application, start at the relevant stage with its approved inputs. User-facing deliverables and review exchanges default to **French**; technical identifiers and machine-readable fields remain in English.
@@ -79,17 +82,20 @@ flowchart TD
     C -->|Approved UX| D["Architecture · project-architecture"]
     D -->|Approved architecture| E["Planning · project-planning"]
     E -->|Reviewed plan and tickets| F["Development · project-development"]
+    F -->|Reviewed PR| G["Integration · project-release"]
+    G -->|More tickets| F
+    G -->|Version complete| H["Prepare and publish · project-release"]
 ```
 
 Each stage starts on request, reuses approved upstream decisions, and produces artifacts for the next stage. `structure-project` supports functional documentation directly or through scoping. The architecture workflow also supports scopes with an approved no-UI justification.
 
 **Planning is not implementation.** Approving a document or a design does not approve commits, pushes, GitHub publication, implementation, or delivery. Git and tracker writes follow separate authorization rules.
 
-Development processes one approved, runnable issue per invocation. It uses the repository's existing harness, a proportionate implementation plan, independent spec/code/security reviews and UX review where applicable, plus separate commit, push and PR approvals. Significant UI changes require explicit review of the running application. It does not merge or publish releases.
+Development processes one approved, runnable issue per invocation. It uses the repository's existing harness, a proportionate implementation plan, independent spec/code/security reviews and UX review where applicable, plus separate commit, push and PR approvals. Significant UI changes require explicit review of the running application. It does not merge or publish releases. Release uses three explicit modes: integrate one verified PR, prepare an approved version at an exact candidate commit, and publish that candidate after separate authorization. It reuses existing checks and release tooling, reconciles actual delivery evidence, and does not deploy to production.
 
 ## Skill catalog
 
-The seven first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
+The eight first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
 
 | Skill | When to use it | Key outputs |
 | :--- | :--- | :--- |
@@ -99,6 +105,7 @@ The seven first-party skills live in [`.agents/skills/`](.agents/skills/). Each 
 | [`project-architecture`](.agents/skills/project-architecture/SKILL.md) | Turn scope and UX into technical decisions | Architecture, technical design, ADRs where needed, architecture contract |
 | [`project-planning`](.agents/skills/project-planning/SKILL.md) | Prepare implementation and delivery | `ROADMAP.md`, planning contract, reviewed GitHub issues and release plan |
 | [`project-development`](.agents/skills/project-development/SKILL.md) | Implement one approved, runnable GitHub issue | Scoped plan, tested code, independent reviews, authorized commit/push/PR |
+| [`project-release`](.agents/skills/project-release/SKILL.md) | Integrate a reviewed PR, prepare or publish an approved version | Verified merge, release candidate, authorized publication, delivery evidence |
 | [`structure-project`](.agents/skills/structure-project/SKILL.md) | Preview, apply, or audit functional documentation | Canonical documentation, catalogue, structural validation |
 
 ### What you get
@@ -184,7 +191,7 @@ The [distribution workflow](.github/workflows/distribution.yml) restores pinned 
 
 ## Behavioral evals (opt-in)
 
-The Promptfoo suite evaluates real Codex skill routing and workflow behavior separately from distribution CI. The first Windows smoke baseline passed **5/5** cases on 2026-12-08; live ticket implementation and independent reviews are not covered yet.
+The Promptfoo suite evaluates real Codex skill routing and workflow behavior separately from distribution CI. The initial development evaluation campaign includes a **5/5** offline smoke baseline, live tracker and implementation scenarios, review/correction and manual delivery-gate checks. See the detailed limitations and historical results below; strict post-correction independence has not been revalidated. Release workflows have not been behaviorally evaluated.
 
 See [evals/README.md](evals/README.md) for setup, execution, isolation, results and limitations.
 
