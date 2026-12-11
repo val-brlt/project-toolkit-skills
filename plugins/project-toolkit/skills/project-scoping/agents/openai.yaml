@@ -1,0 +1,5 @@
+interface:
+  display_name: "Project - Functional Scoping"
+  short_description: "Scope the MVP and its evolutions independently of releases"
+policy:
+  allow_implicit_invocation: false
