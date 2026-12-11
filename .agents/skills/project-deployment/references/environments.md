@@ -1,0 +1,20 @@
+# Environments, identity and operational boundaries
+
+Resolve the actual approved target, not its friendly name alone: provider/account/project or subscription, region when applicable, cluster/namespace/service or equivalent, environment identifier, endpoints, ownership and intended artifact/version. Read native configuration and access policy; compare to approved architecture and operational docs. Verify that the authenticated identity has only the required scoped rights. Never switch to a different account/environment as a workaround. Non-hosted libraries, desktop/offline distributions or projects without a runtime deployment may have no applicable environment; report not applicable rather than invent one.
+
+## Environments and promotion
+
+- Reuse the approved topology. Development, preview, staging and production are examples, not mandatory new infrastructure. Require staging or other rehearsal when project policy/risk requires it. Any exception to an existing required control belongs to its authorized owner; do not waive mandatory gates in this skill.
+- Pin the release commit and immutable artifact digest or provider-verifiable equivalent. Prefer build once/promote unchanged. If environment-specific builds are an approved necessity, verify source, inputs, provenance, resulting artifacts and equivalence; do not rebuild moving branches or use floating tags. Distinguish application artifact, environment configuration and schema version.
+- Require explicit distinct target authorization for each environment even when a pipeline supports multiple stages. A production promotion must not be a hidden consequence of staging approval. Inspect downstream workflows, environment gates, concurrency and automated actions before dispatch. Honor native approvals and wait states; never approve for a human or bypass rules.
+- Prefer existing CI/CD and provider deployment/history tools. For GitHub-based projects, use configured GitHub Actions/Environments/Deployments where available; verify real protections, permissions, visibility and plan capabilities instead of assuming they exist. Follow existing cloud/provider docs for exact commands. No new infrastructure or vendor mandate.
+
+## Configuration, secrets and data
+
+Inspect approved configuration schema, variable/secret names, required scopes, references, native availability/version metadata and access tests that do not reveal values. Prefer existing short-lived/workload identity and OIDC where supported and configured; otherwise follow the approved credential mechanism. Never ask for plaintext credentials in chat, print secret values, read unrelated secrets, copy production data into tests/scratch, store tokens in code/docs, or upload sensitive logs to external services. Redact even if a provider returns sensitive content. Missing secret provisioning, rotation or permission change is a blocker for the authorized owner; do not perform it implicitly.
+
+Verify environment isolation, expected endpoints, quotas/cost implications, network access, required dependency availability, protection of monitoring/approval controls and actual production access policy. Identify any production-affecting read, load test, synthetic mutation or probe; require explicit scoped authorization where applicable. Use minimum necessary safe observations. Security guidance does not substitute for actual access/protection evidence.
+
+## Documentation
+
+Reuse existing runbooks/operations docs and authoritative provider history. Only if no equivalent exists, propose one concise canonical <DOCS_ROOT>/operations/DEPLOYMENT.md (or established path) with environment identifiers without credentials, owners, approved artifact/promotion policy, pipeline commands, permission prerequisites, verification thresholds and recovery procedures. Keep current operational facts separate from unverified proposals; link to live evidence rather than copying all deployment history. Obtain approval before writing canonical files. Do not create a new tracker, secret store or deployment schema.

@@ -94,6 +94,7 @@ jobs:
           grep -F 'project-toolkit:project-init' prompt.json >/dev/null
           grep -F 'project-toolkit:project-development' prompt.json >/dev/null
           grep -F 'project-toolkit:project-release' prompt.json >/dev/null
+          grep -F 'project-toolkit:project-deployment' prompt.json >/dev/null
           python -B "$installed/skills/project-scoping/tests/test_contracts.py"
           python -B "$installed/skills/project-planning/tests/test_contract.py"
       - name: Archive the tested package

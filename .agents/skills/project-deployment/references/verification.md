@@ -1,0 +1,24 @@
+# Verify actual operational deployment
+
+Identify exact environment and live deployment/run IDs, release commit/artifact digest, configuration/schema revision where applicable and approved verification plan. Compare provider history to observed running state; account for rollout traffic, mixed replicas/versions and caches as applicable. Read actual native status and evidence, not just a successful build or an HTTP response from an unrelated endpoint. Use verification-before-completion before any success claim.
+
+## Operational checks
+
+Use existing safe tooling and approved scope. Prefer read-only probes and synthetic/test identities already provisioned; separately authorize any production writes, test-data changes, load or costly checks. Do not expose credentials, customer data or unredacted logs. Stop if a probe risks harm or exceeds scope.
+
+- Confirm actual artifact/source revision and expected rollout completion, service/process health, readiness, routes/endpoints and TLS/configuration where relevant.
+- Exercise critical user journeys and applicable authorization/negative cases using approved smoke tests. Verify relevant dependencies, database/schema compatibility, migration completion and reconciliation/invariants. A healthy endpoint alone is not proof of correct user behavior.
+- Compare approved baseline and thresholds for errors, latency, traffic, saturation and other relevant SLIs; inspect existing metrics/logs/traces for the approved observation window. Use site-reliability-engineering's user-boundary closure guidance. Do not invent SLOs or treat unavailable telemetry as zero errors.
+- Reuse valid staging and release evidence for unchanged scope; verify production-specific behavior where required. Separate pass/fail/pending/not-run/unavailable/not-applicable with rationale and command/evidence links. A mandatory failed/unavailable check, unresolved critical/high risk, partial rollout or unelapsed required observation window prevents operational acceptance.
+
+Report exact target, deployment and artifact identity, scope/checks, observed impact, residual risks and pending window/evidence. A verify request does not authorize promotion, retries, recovery, new telemetry or application changes. If a rollback occurred, verify the actual restored artifact and user/data boundary instead of reporting the original deployment healthy. No unattended monitoring is implied.
+
+## Canonical evidence
+
+Reuse provider deployment history and the current planning/UX/architecture delivery records rather than creating a parallel deployment ledger. Follow project-release's [canonical progress procedure](../../project-release/references/release-verification.md#canonical-progress) for approved evidence-based changes and source-digest reconciliation. Keep operational state separate from historical SemVer delivery.
+
+- Record verified deployment evidence with target environment, version/artifact identity, deployment ID, outcome, verification references and attributable approvals in the existing operational record or reviewed canonical links. Do not store sensitive logs or raw secret values.
+- Mark a release delivered only when its approved delivery definition is actually met (for example verified production availability when required). Staging success, successful dispatch or partial rollout alone is not sufficient. A package already delivered by project-release need not have deployment; do not invent an additional gate. Do not infer whole-feature completion, MVP achievement or stability from deployment alone.
+- Failed deployment, subsequent outage or rollback changes the current operational state, not the historical fact that a version was previously delivered. Preserve immutable release identities, historic approvals and evidence; do not remove delivered_versions, downgrade historical release status or move tags to represent current runtime. Record current active version in existing operational history. A never-delivered candidate stays undelivered until actual criteria are met.
+- Update only the affected evidence/progress fields, relevant existing roadmap/functional docs and phase projections using the shared delivery schema. Reuse the exact reviewed before/after diff, preserve original review manifests, reconcile current planning source hashes and readiness and run applicable packaged validators. Do not bless semantic changes via digest updates. If an existing schema cannot represent operational facts, link to actual operational evidence; no invented fields.
+- Obtain human approval before canonical writes, separate commit and push authorization, and distinct authorization for any direct tracker change. Preserve verified remote outcomes if docs reconciliation is blocked or declined; report what remains. No automatic milestone closure or next deployment.
