@@ -55,7 +55,7 @@ Retain the legacy `version`, `scope`, `status`, sources, coverage and traceabili
 
 Validators check structure, IDs, reference consistency, evidence presence and common false-delivery claims. Humans still verify evidence contents, actual acceptance, external dependencies and approval authority. A structurally valid contract is not approval or shipment. Architecture `handoff.planning_ready` means dependencies and design are ready for planning; releases may still be empty.
 
-Before handoff, compare UX and architecture scope IDs, shared FEAT/FLOW/SCREEN/ACT progress, release versions/statuses, change identities and evidence references. Shared records must agree; investigate a conflict instead of overwriting another phase's approval. These contracts are phase views of the same approved objective. The later planner owns the consolidated release proposal; neither phase infers it from the other. Approved global MVP membership stays in `MVP.md`, not in a second feature catalogue.
+Before handoff, compare UX and architecture scope IDs, shared FEAT/FLOW/SCREEN/ACT progress, release versions/statuses, change identities and evidence references. Shared records must agree; investigate a conflict instead of overwriting another phase's approval. These contracts are phase views of the same approved objective. The planner owns the consolidated release proposal; neither phase infers it from the other. The explicitly invoked project-release workflow reconciles actual integration and delivery progress across current contracts using reviewed evidence, preserving original approval provenance and source-digest history. Approved global MVP membership stays in `MVP.md`, not in a second feature catalogue.
 
 ## Re-entry and idempotence
 
