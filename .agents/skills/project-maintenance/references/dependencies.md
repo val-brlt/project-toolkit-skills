@@ -1,0 +1,7 @@
+# Dependency and vulnerability assessment
+
+Inspect actual manifests, lockfiles, runtime/build artifacts and supported platform versions. Identify direct/transitive dependencies, resolved versions, affected environments and existing update policies. Use existing Dependabot, Renovate, package-manager audit or authorized scanner/advisory sources where available. Read existing results first; before running a tool inspect network, execution, data disclosure and cost effects. Never install packages, run lifecycle scripts, apply audit fix, regenerate lockfiles or enable bots here.
+
+For vulnerabilities verify advisory identity/source, affected ranges, actual resolved version, runtime exposure/reachability, available fixes, mitigations and uncertainty. Distinguish severity scores from project-specific risk. For outdated packages assess support/EOL, compatibility, breaking changes, migration needs, test scope and update grouping. Do not recommend indiscriminate latest-version upgrades or claim absence of vulnerabilities from incomplete scans.
+
+Prioritize evidenced risks, propose smallest compatible remediation or alternatives, required tests and owner. Restricted findings go to authorized security channels. Route approved work through planning/development; preserve existing automation PRs and review gates. No secret rotation, public disclosure or dependency changes. Record source dates, coverage and unavailable evidence.

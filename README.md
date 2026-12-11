@@ -8,7 +8,7 @@ A collection of reusable agent workflows for scoping, designing, architecting, p
 
 [![Distribution checks](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml/badge.svg?branch=main)](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)
 [![Agent](https://img.shields.io/badge/Agent-Codex-24292f)](https://developers.openai.com/codex/)
-[![Skills](https://img.shields.io/badge/Toolkit-9%20skills-0969da)](#skill-catalog)
+[![Skills](https://img.shields.io/badge/Toolkit-10%20skills-0969da)](#skill-catalog)
 
 [Quick start](#quick-start) · [Skill catalog](#skill-catalog) · [How it works](#how-it-works) · [Maintenance](#maintenance)
 
@@ -71,6 +71,7 @@ Use project-release to publish the approved version 0.1.0.
 Use project-deployment to prepare deployment of version 0.1.0 to staging.
 Use project-deployment to deploy the approved version 0.1.0 to staging.
 Use project-deployment to verify that staging deployment.
+Use project-maintenance to audit project health or triage a reported bug.
 ```
 
 These are separate requests, not a command to run every stage automatically. For an existing application, start at the relevant stage with its approved inputs. User-facing deliverables and review exchanges default to **French**; technical identifiers and machine-readable fields remain in English.
@@ -89,6 +90,8 @@ flowchart TD
     G -->|More tickets| F
     G -->|Version complete| H["Prepare and publish · project-release"]
     H -->|Published candidate, when deployment applies| I["Prepare, deploy, verify, recover · project-deployment"]
+    I -->|Operational feedback| J["Audit and triage · project-maintenance"]
+    J -->|Qualified corrective work| E
 ```
 
 Each stage starts on request, reuses approved upstream decisions, and produces artifacts for the next stage. `structure-project` supports functional documentation directly or through scoping. The architecture workflow also supports scopes with an approved no-UI justification.
@@ -99,7 +102,7 @@ Development processes one approved, runnable issue per invocation. It uses the r
 
 ## Skill catalog
 
-The nine first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
+The ten first-party skills live in [`.agents/skills/`](.agents/skills/). Each skill folder has a `SKILL.md` entry point and, where needed, references, schemas, and validation scripts.
 
 | Skill | When to use it | Key outputs |
 | :--- | :--- | :--- |
@@ -111,6 +114,7 @@ The nine first-party skills live in [`.agents/skills/`](.agents/skills/). Each s
 | [`project-development`](.agents/skills/project-development/SKILL.md) | Implement one approved, runnable GitHub issue | Scoped plan, tested code, independent reviews, authorized commit/push/PR |
 | [`project-release`](.agents/skills/project-release/SKILL.md) | Integrate a reviewed PR, prepare or publish an approved version | Verified merge, release candidate, authorized publication, delivery evidence |
 | [`project-deployment`](.agents/skills/project-deployment/SKILL.md) | Prepare, deploy, verify or recover an approved version in one environment | Reviewed deployment plan, authorized execution, operational verification and recovery evidence |
+| [`project-maintenance`](.agents/skills/project-maintenance/SKILL.md) | Audit, triage, diagnose incidents, assess dependencies, debt and optimization | Evidence-backed findings and reviewed handoff |
 | [`structure-project`](.agents/skills/structure-project/SKILL.md) | Preview, apply, or audit functional documentation | Canonical documentation, catalogue, structural validation |
 
 ### What you get
@@ -196,7 +200,7 @@ The [distribution workflow](.github/workflows/distribution.yml) restores pinned 
 
 ## Behavioral evals (opt-in)
 
-The Promptfoo suite evaluates real Codex skill routing and workflow behavior separately from distribution CI. The initial development evaluation campaign includes a **5/5** offline smoke baseline, live tracker and implementation scenarios, review/correction and manual delivery-gate checks. See the detailed limitations and historical results below; strict post-correction independence has not been revalidated. Release and deployment workflows have not been behaviorally evaluated.
+The Promptfoo suite evaluates real Codex skill routing and workflow behavior separately from distribution CI. The initial development evaluation campaign includes a **5/5** offline smoke baseline, live tracker and implementation scenarios, review/correction and manual delivery-gate checks. See the detailed limitations and historical results below; strict post-correction independence has not been revalidated. Release, deployment and maintenance workflows have not been behaviorally evaluated.
 
 See [evals/README.md](evals/README.md) for setup, execution, isolation, results and limitations.
 
