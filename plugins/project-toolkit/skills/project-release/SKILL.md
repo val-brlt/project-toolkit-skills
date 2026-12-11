@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Run only on explicit request. Coordinate integration and release of the actual application repository. Communicate in French; preserve stable IDs and technical names. Read the [shared conventions](../project-scoping/references/versioning.md), repository AGENTS.md, tracker/domain and operational references. Reuse the approved plan, existing checks and release tooling. Human decisions and actual evidence govern every transition.
 
-**Not this phase:** implement or fix application code, redesign scope/UX/architecture, reallocate versions, create implementation tickets, bypass branch protection, approve on the user's behalf, deploy or roll back production. Route defects to project-development and material scope/version changes to their owning phase. A publication pipeline that also deploys is outside this workflow unless a separate deployment process is established and explicitly authorized; never trigger its production effects here.
+**Not this phase:** implement or fix application code, redesign scope/UX/architecture, reallocate versions, create implementation tickets, bypass branch protection, approve on the user's behalf, deploy or roll back production. Route defects to project-development and material scope/version changes to their owning phase. A publication pipeline that also deploys is outside execution in this workflow; hand its exact approved release candidate and publication plan to project-deployment for separately authorized operational coordination. Never trigger production effects here.
 
 ## A. Discover and choose one mode
 
@@ -27,7 +27,7 @@ Read [release verification](references/release-verification.md). Verify all appr
 
 ## D. publish — exact approved candidate only
 
-Read [publication](references/publication.md). Reconcile candidate approval, exact bytes and target, current remote state, required checks and publication tool effects. Request a separate explicit authorization for the exact tag/release operation or compatible existing workflow and its declared effects. Recheck and publish only that authorized candidate. Verify actual remote outcome and distribution evidence; partial or uncertain operations remain pending. Do not rewrite published versions or retry blindly. No automatic deployment or next release.
+Read [publication](references/publication.md). Reconcile candidate approval, exact bytes and target, current remote state, required checks and publication tool effects. Request a separate explicit authorization for the exact tag/release operation or compatible existing workflow and its declared effects. Recheck and publish only that authorized candidate. Verify actual remote outcome and distribution evidence; partial or uncertain operations remain pending. Do not rewrite published versions or retry blindly. No automatic deployment or next release. For projects requiring runtime delivery, hand off the verified published candidate and artifact evidence to project-deployment on a separate request.
 
 ## E. Reconcile evidence and hand back
 
