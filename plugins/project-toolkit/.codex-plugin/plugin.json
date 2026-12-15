@@ -6,8 +6,8 @@
   "onboardingSkill": "./skills/project-init/SKILL.md",
   "interface": {
     "displayName": "Project Toolkit",
-    "shortDescription": "Software project workflows from scoping through deployment",
+    "shortDescription": "Software project workflows from scoping through maintenance",
     "category": "Developer Tools"
   },
-  "version": "0.3.0"
+  "version": "0.4.0"
 }
