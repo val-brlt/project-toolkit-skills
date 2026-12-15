@@ -50,3 +50,11 @@ Compare current outputs with the frozen copies before F, on retry and after G. T
 - URL/ID placeholders at the locations declared in the batch: resolve only from verified operation results. These substitutions may fill document links or native dependency targets; ticket wording, acceptance, scope and version remain unchanged.
 
 All other outputs must match their review copies; source updates must match their exact approved projections. Changes outside this list require a new reviewed package and affected approvals before further publication. Preserve both review histories and any actual partial remote results. The contract validator does not verify this manifest procedure; the orchestrator checks hashes, diffs and evidence.
+
+## Package preparation and validation (workflow step E)
+
+Use this deliverable reference and read the [GitHub handoff](github-projects.md). Prepare the actual French ROADMAP.md and machine-readable PLANNING-CONTRACT.json at discovered canonical paths. Draft exact ticket bodies, the batch for the GitHub agent, contract projections and scoped diffs. Freeze the review package using the manifest procedure. Resolve `<skill-dir>` to the directory of this installed `SKILL.md` and run from the target project root:
+
+`python "<skill-dir>/scripts/validate_contract.py" <path-to-PLANNING-CONTRACT.json> --docs-root <DOCS_ROOT>`
+
+Use `py` on Windows if needed. Run the source validators for affected source contracts. Check the exact package against approved source facts, every selected change and acceptance criterion, confirmed dependencies, real existing issue identities, release assignments, permissions and current state. The validator checks structure and references; human/agent review checks evidence, semantic coverage and remote reality. If unavailable, disclose and do not report a passed audit. Review harness coverage, traceability, acceptance evidence and necessary dependency edges under the harness guidance; do not mark a ticket agent-ready on the basis of an unresolved technical choice.

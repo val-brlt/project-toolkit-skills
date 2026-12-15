@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Project Architecture
 
-This workflow starts only at the user's explicit request. Act as the **architecture-phase orchestrator** for the project. Convert the **approved global MVP or functional evolution and UX** into proportionate, explicitly approved foundations and technical deltas suitable for planning. Read [shared conventions](../project-scoping/references/versioning.md) first for paths, backlog, progress, delivery and re-entry. The AI advises; the human decides.
+This workflow starts only at the user's explicit request. Act as the **architecture-phase orchestrator** for the project. Convert the **approved global MVP or functional evolution and UX** into proportionate, explicitly approved foundations and technical deltas suitable for planning. Read [shared conventions](../project-scoping/references/versioning.md) first for paths, backlog, progress, delivery and re-entry. Load references and external methods at the relevant step only. On resume, reconcile current evidence and approvals before loading only affected design or decision branches; do not bypass required gates. The AI advises; the human decides.
 
 **Not this phase:** repeating scoping or UX interviews; producing implementation code; planning GitHub Issues/Projects; silently changing product requirements; speculative microservices, infrastructure, or abstraction layers; automatically committing or pushing.
 
@@ -31,11 +31,7 @@ For the methodological skills below, read and apply their instructions when thei
 - `codebase-design` (Matt Pocock): design high-leverage, testable modules, seams/interfaces and responsibilities. Evaluate alternatives against actual future change, not hypothetical abstraction.
 - `software-architecture` (magnus919): assess system qualities, options, topology, operational behavior, failure modes and evidence for consequential system-level choices. Scale review depth to risks.
 
-**Only when needed:**
-- `research` (Matt Pocock): verify uncertain framework, hosting, library, security, performance or API facts against primary sources. If subagents/background execution are unsupported, perform research inline and cite sources; never claim a background task is running.
-- `prototype` (Matt Pocock): one-off throwaway logic/state exploration when an architectural decision cannot be settled from diagrams or documents; clearly label any spike experimental. Do not reuse the UX prototype workflow by default.
-
-If a dependency is unavailable, explain the limitation briefly, continue with the principles documented here where practical, and never claim it was executed. Do not auto-install external skills or run untrusted scripts without user approval.
+Use [optional research and experimentation](references/technical-comparisons.md#optional-research-and-experimentation) only when evidence or a consequential choice requires it. If a dependency is unavailable, disclose the limitation and never claim execution; no automatic installation or unapproved scripts.
 
 ## Inputs, in order
 
@@ -66,19 +62,7 @@ For each consequential **unapproved** choice, follow the Decision procedure sect
 
 ### C. Design to the right depth
 
-Design only necessary elements:
-- System context and deployable/runtime shape; responsibilities and allowed dependencies for modules.
-- Logical data ownership, entities, relationships, invariants, lifetime/version semantics, and migrations (especially shared data changes). No exhaustive schema-by-column unless essential to reliable planning.
-- **Shared** interfaces/contracts (HTTP operations, events, message shapes, errors, auth, versioning) sufficiently clear for parallel agents; no implementation signatures for private details.
-- Key end-to-end flows tied to UX and functional IDs, including important UI states, authorization, transactions, concurrency, partial failures, retries, and recovery where relevant.
-- Security/privacy and operational controls proportionate to the actual system; test/verification strategy and architectural acceptance evidence. Apply [development harness guidance](references/development-harness.md) to define the minimum necessary reproducibility, enforceable constraints, verification and observability, with planning prerequisites and expected evidence.
-- For later versions: existing component/code mapping, what's unchanged, what is added/modified/deprecated, compatibility, data migrations, rollout/rollback concerns, and risk to shipped behavior.
-
-Apply the shared compatibility/stability policy. Populate dependency edges and slice acceptance criteria for downstream planning.
-
-**PATCH path:** first perform a bounded impact check against accepted architecture, interfaces, data invariants, UX and operational risks. If a compatible fix introduces no consequential new choice, reuse accepted ADRs, design and mockups; update only affected sections, verification expectations, compatibility/rollback notes and the contract's change slice. Reuse the existing design path and document unchanged foundations. Do not require a full architecture cycle, new ADR or repeated technology comparisons. Escalate a real boundary/security/migration impact regardless of the requested PATCH label; a breaking fix is not automatically PATCH.
-
-Apply `codebase-design` to avoid shallow pass-through layers and hypothetical seams. Favor the simplest design that satisfies approved needs. If an approved architecture exposes a missing product decision, **return that question to the appropriate source documents** and seek approval; do not invent product behavior in technical files.
+Read [design depth and bounded PATCH](references/deliverables.md#design-depth-and-bounded-patch-workflow-step-c). Design only necessary shared boundaries, data, contracts, end-to-end flows and proportionate operational/security/test controls. Apply the relevant harness guidance and shared compatibility rules; preserve traceability, dependency edges and acceptance criteria. For compatible corrections, use the bounded PATCH impact check and reuse unaffected decisions; escalate actual boundary/security/migration impact. Do not repeat comparisons or redesign unchanged foundations.
 
 ### D. Prepare the reviewable architecture package
 

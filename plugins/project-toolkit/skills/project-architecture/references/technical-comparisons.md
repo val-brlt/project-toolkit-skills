@@ -83,3 +83,10 @@ Treat scratch as noncanonical working history. Keep it available for resuming th
 ```
 
 All visible comparison explanations are normally **French**; the template's headings may be translated. Be concrete, not verbose for its own sake. A one-screen table and a short recommendation may suffice for a medium decision; higher-risk decisions deserve more depth and source checking.
+
+## Optional research and experimentation
+
+- `research` (Matt Pocock): verify uncertain framework, hosting, library, security, performance or API facts against primary sources. If subagents/background execution are unsupported, perform research inline and cite sources; never claim a background task is running.
+- `prototype` (Matt Pocock): one-off throwaway logic/state exploration when an architectural decision cannot be settled from diagrams or documents; clearly label any spike experimental. Do not reuse the UX prototype workflow by default.
+
+If a dependency is unavailable, explain the limitation briefly, continue with the principles documented here where practical, and never claim it was executed. Do not auto-install external skills or run untrusted scripts without user approval.

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Project Planning
 
-Run only on explicit request. Act as the planning-phase orchestrator: convert approved functional scope, UX and technical design into a realistic release roadmap and executable vertical tickets. The AI recommends; the human decides. Read [shared conventions](../project-scoping/references/versioning.md) first; load the other references at the steps that use them. Communicate and write user-facing deliverables in French by default; keep machine fields and stable identifiers in English.
+Run only on explicit request. Act as the planning-phase orchestrator: convert approved functional scope, UX and technical design into a realistic release roadmap and executable vertical tickets. The AI recommends; the human decides. Read [shared conventions](../project-scoping/references/versioning.md) first; load other references only at the steps that use them. For an eligible PATCH, use the bounded path rather than loading the full release-partitioning procedure. On resume, reconcile frozen manifest, current evidence and approved sources first; load only affected branches. Reuse already-read unchanged material within the session; do not repeat broad discovery or reopen valid approvals. Communicate and write user-facing deliverables in French by default; keep machine fields and stable identifiers in English.
 
 **Not this phase:** repeat approved interviews, redesign UX or architecture, implement production code, create detailed implementation plans, execute tickets, close issues, create GitHub Releases/tags, invent delivery evidence, or automatically commit/push. Never assume a version from a legacy document identity.
 
@@ -39,11 +39,7 @@ Present the ticket breakdown, blocking edges and delivery outcome using `to-tick
 
 ## E. Validate and approve the package
 
-Read [deliverables and review manifest](references/deliverables.md) and the [GitHub handoff](references/github-projects.md). Prepare the actual French ROADMAP.md and machine-readable PLANNING-CONTRACT.json at discovered canonical paths. Draft exact ticket bodies, the batch for the GitHub agent, contract projections and scoped diffs. Freeze the review package using the manifest procedure. Resolve `<skill-dir>` to the directory of this installed `SKILL.md` and run from the target project root:
-
-`python "<skill-dir>/scripts/validate_contract.py" <path-to-PLANNING-CONTRACT.json> --docs-root <DOCS_ROOT>`
-
-Use `py` on Windows if needed. Run the source validators for affected source contracts. Check the exact package against approved source facts, every selected change and acceptance criterion, confirmed dependencies, real existing issue identities, release assignments, permissions and current state. The validator checks structure and references; human/agent review checks evidence, semantic coverage and remote reality. If unavailable, disclose and do not report a passed audit. Review harness coverage, traceability, acceptance evidence and necessary dependency edges under the harness guidance; do not mark a ticket agent-ready on the basis of an unresolved technical choice.
+Read [deliverables and review manifest](references/deliverables.md#package-preparation-and-validation-workflow-step-e) and the [GitHub handoff](references/github-projects.md). Prepare and freeze the exact draft plan, tickets, reviewed source projections and publication batch. Run the existing planning and affected source validators as specified there; manually check semantic coverage, harness prerequisites, readiness and actual tracker evidence. Disclose unavailable checks; do not claim readiness with unresolved blockers.
 
 Show the manifest, diffs, release/ticket coverage, checks, risks, blockers, pending release details, target repository/project, and all intended remote actions. Ask for explicit approval of the exact package and a separate explicit authorization of the exact GitHub publication/update batch, both tied to the manifest digest. Record the evidence and digest in the current contract and scratch state; keep the review copies unchanged. Content changes reopen the affected gates under the manifest rules. Approval never authorizes delivery or Git writes.
 

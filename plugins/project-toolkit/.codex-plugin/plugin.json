@@ -1,6 +1,6 @@
 {
   "name": "project-toolkit",
-  "description": "Scope, design, architect, plan, develop, release, and deploy software projects with reviewable deliverables.",
+  "description": "Scope, design, architect, plan, develop, release, deploy, and maintain software projects with reviewable deliverables.",
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",
   "onboardingSkill": "./skills/project-init/SKILL.md",
@@ -9,5 +9,5 @@
     "shortDescription": "Software project workflows from scoping through maintenance",
     "category": "Developer Tools"
   },
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

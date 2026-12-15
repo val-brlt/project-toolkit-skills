@@ -101,3 +101,19 @@ Apply the shared preservation rules to the affected feature/UX sources before up
 - [ ] Global and version architecture, UX, functional specs and JSON contract agree.
 - [ ] The complete draft files and scoped diff were validated and shown before final package approval; evidence identifies that exact content. Later substantive edits reopen E.
 - [ ] Commit and push not performed without two distinct explicit approvals.
+
+## Design depth and bounded PATCH (workflow step C)
+
+Design only necessary elements:
+- System context and deployable/runtime shape; responsibilities and allowed dependencies for modules.
+- Logical data ownership, entities, relationships, invariants, lifetime/version semantics, and migrations (especially shared data changes). No exhaustive schema-by-column unless essential to reliable planning.
+- **Shared** interfaces/contracts (HTTP operations, events, message shapes, errors, auth, versioning) sufficiently clear for parallel agents; no implementation signatures for private details.
+- Key end-to-end flows tied to UX and functional IDs, including important UI states, authorization, transactions, concurrency, partial failures, retries, and recovery where relevant.
+- Security/privacy and operational controls proportionate to the actual system; test/verification strategy and architectural acceptance evidence. Apply [development harness guidance](development-harness.md) to define the minimum necessary reproducibility, enforceable constraints, verification and observability, with planning prerequisites and expected evidence.
+- For later versions: existing component/code mapping, what's unchanged, what is added/modified/deprecated, compatibility, data migrations, rollout/rollback concerns, and risk to shipped behavior.
+
+Apply the shared compatibility/stability policy. Populate dependency edges and slice acceptance criteria for downstream planning.
+
+**PATCH path:** first perform a bounded impact check against accepted architecture, interfaces, data invariants, UX and operational risks. If a compatible fix introduces no consequential new choice, reuse accepted ADRs, design and mockups; update only affected sections, verification expectations, compatibility/rollback notes and the contract's change slice. Reuse the existing design path and document unchanged foundations. Do not require a full architecture cycle, new ADR or repeated technology comparisons. Escalate a real boundary/security/migration impact regardless of the requested PATCH label; a breaking fix is not automatically PATCH.
+
+Apply `codebase-design` to avoid shallow pass-through layers and hypothetical seams. Favor the simplest design that satisfies approved needs. If an approved architecture exposes a missing product decision, **return that question to the appropriate source documents** and seek approval; do not invent product behavior in technical files.
