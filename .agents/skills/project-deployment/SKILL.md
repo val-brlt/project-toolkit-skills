@@ -23,7 +23,7 @@ Read [readiness](references/readiness.md) and [recovery](references/recovery.md)
 
 ## C. Deploy
 
-Read [deployment](references/deployment.md). Verify approved plan, published version and immutable artifact identity, live environment, concurrency, prerequisites, prior healthy target and native approvals. Present the exact operation, scope, effects, migration/recovery policy and expected cost; obtain separate explicit authorization for this environment and operation. Recheck and execute only approved native actions. Observe actual deployment state, including native gates; accepted/queued is not successful. On failure, stop promotion and follow the approved abort policy; never improvise retries or rollback. No automatic promotion or separate verify-mode invocation.
+Read [deployment](references/deployment.md). Verify the approved plan, published version and immutable artifact identity (or the explicitly coupled publication/deployment path in the deployment reference), live environment, concurrency, prerequisites, prior healthy target or first-deployment containment, and native approvals. Present the exact operation, scope, effects, migration/recovery policy and expected cost; obtain separate explicit authorization for this environment and operation. Recheck and execute only approved native actions. Observe actual deployment state, including native gates; accepted/queued is not successful. On failure, stop promotion and follow the approved abort policy; never improvise retries or rollback. No automatic promotion or separate verify-mode invocation.
 
 ## D. Verify
 
@@ -31,11 +31,11 @@ Read [verification](references/verification.md). Identify the live deployment an
 
 ## E. Rollback
 
-Read [recovery](references/recovery.md). Establish the actual failed deployment, previous verified healthy artifact, current data compatibility, recovery limits and approved runbook. Prefer the least disruptive compatible recovery; obtain separate explicit authorization for the exact target and effects. A native automatic rollback may operate only within an already configured and explicitly approved policy declared in the deployment plan; its actual outcome must be verified. No autonomous data restore, destructive migration reversal or unapproved production write. Verify recovered behavior and data integrity, record incident evidence, route code fixes through project-development.
+Read [recovery](references/recovery.md). Establish the actual failed deployment, previous verified healthy artifact, current data compatibility, recovery limits and approved runbook. Prefer the least disruptive compatible recovery; obtain separate explicit authorization for the exact target and effects. A native automatic rollback may operate only within an already configured and explicitly approved policy declared in the deployment plan; its actual outcome must be verified. No autonomous data restore, destructive migration reversal or unapproved production write. Verify recovered behavior and data integrity, record incident evidence, route existing approved runnable fixes through project-development and new corrective work through planning or the owning decision phase.
 
 ## F. Handoff and canonical evidence
 
-Report actual state, version/artifact, environment, operation/run IDs, verification results, costs/risks, outstanding work and exact next action. Follow [verification: canonical evidence](references/verification.md#canonical-evidence) to reuse operational documentation and existing delivery records. Review exact canonical document changes with the human; separate commit, push and direct tracker-write permissions still apply. Do not erase a verified deployment because docs reconciliation is pending. End after this mode; each further mode/environment requires a new request.
+Report actual state, version/artifact, environment, operation/run IDs, verification results, costs/risks, outstanding work and exact next action. Follow [verification: canonical evidence](references/verification.md#canonical-evidence) to reuse operational documentation and existing delivery records. For status/recommendation-only requests, report evidence and proposed reconciliation without canonical writes. Otherwise review exact canonical document changes with the human; separate commit, push and direct tracker-write permissions still apply. Do not erase a verified deployment because docs reconciliation is pending. End after this mode; each further mode/environment requires a new request.
 
 ## Installed expertise
 
