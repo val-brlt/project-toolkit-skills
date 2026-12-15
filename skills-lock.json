@@ -50,13 +50,6 @@
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
     },
-    "create-readme": {
-      "source": "github/awesome-copilot",
-      "commit": "3042c41428a68a3309824a4352b5ed0326b5f4ff",
-      "sourceType": "github",
-      "skillPath": "skills/create-readme/SKILL.md",
-      "computedHash": "59e7a20cc6e183f31c0161a619b66f96d05656378c1cef886522b6845d33c953"
-    },
     "data-architect": {
       "source": "magnus919/agent-skills",
       "commit": "3b5309ec191139437c7c589fbd231e6be9d9e532",
@@ -218,13 +211,6 @@
       "sourceType": "github",
       "skillPath": "skills/verification-before-completion/SKILL.md",
       "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319"
-    },
-    "writing-for-agents": {
-      "source": "mattpocock/skills",
-      "commit": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
-      "sourceType": "github",
-      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
-      "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca"
     }
   }
 }

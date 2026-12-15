@@ -75,3 +75,23 @@ The later architecture and planning phases use these references to decide approp
 Material deviations from approved behavior or design require the corresponding functional/UX decision and review, not silent redesign. The development workflow owns the implementation-preview and human approval gate for significant visual changes. Mockup approval, source scans and screenshots alone never prove the production UI works or is accessible.
 
 For unchanged approved UI, reuse the existing references and record genuine gaps only when relevant to the affected work. Entirely no-UI scopes do not require this handoff. Do not run production implementation, provision test infrastructure or publish tickets during UX.
+
+## 8. Build and review the gallery (workflow step 2)
+
+Follow the preceding visual-quality guidance.
+
+- **New project / explicit redesign:** explore 2–3 genuinely different, product-appropriate artistic directions with comparable visual samples and short rationales (e.g. an offline HTML direction board in scratch). Ask the user to approve a direction or specify changes; stop before building the full high-fidelity gallery. Skip this gate only when a sufficiently specific direction has already been explicitly approved for the scope. Do not force a moodboard or a refonte on an established project.
+- **Existing project:** reuse the approved visual system, adapt only the impacted patterns, and ask for approval before any intentional global design-system change that affects already approved surfaces.
+- Establish or extend the lightweight visual system in scratch with `design-system-management`. Use semantic tokens and the actual CSS; plan responsive behavior for target devices and accessibility from the beginning.
+
+Build a **real, offline-capable HTML/CSS/JavaScript gallery** under the same scratch scope's `preview/`. Use stable `id="SCREEN-001"` containers and `href="#SCREEN-001"` navigation, meaningful in-memory clicks/forms/states and French copy. Apply `frontend-design` and the relevant Impeccable new-work guidance before editing. Images and inspiration boards may support design exploration but cannot replace the functional HTML gallery.
+
+- **First design:** create the approved scope's screens and journeys.
+- **Modification:** inventory the existing gallery, local assets and approved contracts that reference it. Start the preview from a copy of that gallery and its assets; change only approved new/modified behavior. Retain unchanged screen containers, anchors, navigation and assets wherever the same canonical files will be replaced. Reused screens hosted in other approved galleries keep their existing links. Retained context adds no new feature coverage or approval claim.
+- **Historical baseline:** when an existing gallery must remain immutable, prepare a distinct scope-specific UX location in the reviewed manifest, with its contract and new gallery together; retain links to the original gallery for reused screens.
+
+Review actual rendered pages and important states using `design-critique` and Impeccable `critique`/`audit`; attempt deterministic detector scans against the preview and a local rendered URL where appropriate. Correct material findings, retest affected journeys, and keep a concise review record in scratch. Report any unavailable check or degraded review explicitly. No critical accessibility, interaction or design-quality blocker may be silently waived. Do not mistake a clean scan for human approval or real user testing.
+
+Prepare the implementation verification references described in [section 7](#7-prepare-the-implementation-verification-handoff) before the visual approval gate. Present any consequential UX expectations with the gallery; do not introduce new approved behavior after that review.
+
+**Done:** the complete resulting gallery works offline, all retained references resolve, the visual review covers affected journeys, and the approved design system is reflected in the preview. Screen removals or asset changes affecting an approved reference require an explicit reviewed decision.

@@ -2,9 +2,9 @@
 
 # Project Toolkit Skills
 
-**From software idea to verified releases and deployments.**
+**From software idea to verified delivery and maintenance.**
 
-A collection of reusable agent workflows for scoping, designing, architecting, planning, developing, releasing, and deploying software projects.
+A collection of reusable agent workflows for scoping, designing, architecting, planning, developing, releasing, deploying, and maintaining software projects.
 
 [![Distribution checks](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml/badge.svg?branch=main)](https://github.com/val-brlt/project-toolkit-skills/actions/workflows/distribution.yml)
 [![Agent](https://img.shields.io/badge/Agent-Codex-24292f)](https://developers.openai.com/codex/)
@@ -91,14 +91,19 @@ flowchart TD
     G -->|Version complete| H["Prepare and publish · project-release"]
     H -->|Published candidate, when deployment applies| I["Prepare, deploy, verify, recover · project-deployment"]
     I -->|Operational feedback| J["Audit and triage · project-maintenance"]
-    J -->|Qualified corrective work| E
+    J -->|New business requirements| B
+    J -->|Changed UX| C
+    J -->|Technical decisions| D
+    J -->|New corrective work| E
+    J -->|Existing approved runnable ticket| F
+    J -->|Authorized operational recovery| I
 ```
 
 Each stage starts on request, reuses approved upstream decisions, and produces artifacts for the next stage. `structure-project` supports functional documentation directly or through scoping. The architecture workflow also supports scopes with an approved no-UI justification.
 
 **Planning is not implementation.** Approving a document or a design does not approve commits, pushes, GitHub publication, implementation, or delivery. Git and tracker writes follow separate authorization rules.
 
-Development processes one approved, runnable issue per invocation. It uses the repository's existing harness, a proportionate implementation plan, independent spec/code/security reviews and UX review where applicable, plus separate commit, push and PR approvals. Significant UI changes require explicit review of the running application. It does not merge or publish releases. Release uses three explicit modes: integrate one verified PR, prepare an approved version at an exact candidate commit, and publish that candidate after separate authorization. It reuses existing checks and release tooling, reconciles actual delivery evidence, and does not deploy to production. Deployment uses four explicit modes: prepare, deploy, verify and rollback. It reuses approved environments and native pipelines, requires separate authorization per target and recovery action, and verifies actual operational delivery without imposing new infrastructure.
+Development processes one approved, runnable issue per invocation. It uses the repository's existing harness, a proportionate implementation plan, independent spec/code/security reviews and UX review where applicable, plus separate commit, push and PR approvals. Significant UI changes require explicit review of the running application. It does not merge or publish releases. Release uses three explicit modes: integrate one verified PR, prepare an approved version at an exact candidate commit, and publish that candidate after separate authorization. It reuses existing checks and release tooling, reconciles actual delivery evidence, and does not deploy to production. Deployment uses four explicit modes: prepare, deploy, verify and rollback. It reuses approved environments and native pipelines, requires separate authorization per target and recovery action, and verifies actual operational delivery without imposing new infrastructure. A coupled publication/deployment pipeline requires the exact approved release candidate and distinct publication and deployment execution authorizations. Maintenance diagnoses, prioritizes and routes findings to the owning phase; it neither monitors continuously nor implements fixes. Every arrow above is a possible handoff, not automatic execution.
 
 ## Skill catalog
 
@@ -131,11 +136,10 @@ The distributed toolkit combines its own workflows with pinned upstream skills c
 | [Magnus919 Agent Skills](https://github.com/magnus919/agent-skills) | Architecture and engineering specialties |
 | [Anthropic Skills](https://github.com/anthropics/skills) | Frontend design |
 | [Anthropic Knowledge Work Plugins](https://github.com/anthropics/knowledge-work-plugins) | Design critique and design-system management |
-| [GitHub Awesome Copilot](https://github.com/github/awesome-copilot) | README authoring |
 | [Impeccable](https://github.com/pbakaus/impeccable) | Visual quality and design refinement |
 | [Superpowers](https://github.com/obra/superpowers) | Systematic debugging and verification before completion |
 
-See [`skills-lock.json`](skills-lock.json) for the exact upstream paths, commits, and content hashes. All direct workflow dependencies are included; some imported skills refer to additional upstream specialties for separate tasks.
+See [`skills-lock.json`](skills-lock.json) for the exact upstream paths, commits, and content hashes. The lock includes 30 external skills: workflow dependencies and selected architecture specialties reached through those dependencies. Load applicable guidance only; some imported skills refer to further upstream specialties that are not bundled. Standalone README authoring and skill-authoring utilities are outside the bundled application workflows and can be installed separately when needed.
 
 ## Updating and configuration
 

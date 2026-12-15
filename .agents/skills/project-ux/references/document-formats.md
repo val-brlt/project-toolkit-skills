@@ -148,3 +148,39 @@ Use the functional-refinement procedure in [the UX workflow](../SKILL.md) when a
 ## Validation rules
 
 From the target project root, run `python "<skill-dir>/scripts/validate_ux_docs.py" <DOCS_ROOT> --contract <contract-path>` using the directory of the installed `project-ux/SKILL.md` as `<skill-dir>`. The contract path is relative to the working directory. Legacy `--version <baseline>` is supported, including `v1`; SemVer directories are also accepted. With neither option, discover global and legacy contracts. Validate shape, coverage, IDs, dependency/delivery metadata, anchors/assets and scratch isolation. Static checks do not verify user authority, evidence contents, JavaScript behavior, design tokens or visual quality; for UI scopes open final HTML and compare against the approved preview, check token JSON and the visual system, and report tests and limitations per [visual quality guidance](visual-quality.md). For an entirely no-UI scope manually verify each justification and its explicit approval instead. Review functional edits in the scoped diff before separate commit/push permissions. Changes to approved documents/contracts or removal of historical files require an explicit reviewed diff and user approval.
+
+## Functional refinements discovered during UX
+
+UX review often reveals a legitimate feature change. **Do not treat the earlier scope as frozen against a new, explicit user decision.** When the user requests a new or changed behavior:
+
+1. Identify affected FEAT, module, canonical MVP/change scope and living indexes. Explain the functional change and scope; clarify only unresolved ambiguity. **Obtain explicit functional approval before recording a change as approved.** Visual approval alone does not approve novel functional behavior.
+2. For an **approved refinement to undelivered behavior**, update the affected canonical requirements/acceptance, module, MVP/change scope and relevant indexes **in place**. Keep existing historical headings and stable FEAT IDs; do not invent version sections or release assignments. Only create a FEAT for a separate concept.
+3. Integrate the approved behavior into the ordinary canonical sections. Fold any redundant appendix for this same refinement into those sections and remove its duplicate paragraph/link; removing an underlying source file or affecting other references requires reviewed cleanup approval. Explain provenance in the conversation and scoped diff. Preserve the original approved `SCOPING-SUMMARY.md` unless a correction is explicitly approved.
+4. Apply shared preservation rules to delivered behavior and slices. Escalate broad unresolved functional scope to `project-scoping`.
+5. Update the UX gallery, `UX-CONTRACT.json` and `UX-SUMMARY.md` to match the now-approved functional scope. Reconfirm affected visuals when their design changes. Do not mark a proposal approved until its functional decision and visual review (if applicable) are explicit.
+
+These edits are **regular canonical documentation changes**. The final documents should describe the **current accepted behavior**, not the process by which it was discovered. Do not leave contradictory old text elsewhere in the feature or module.
+
+## Promotion and handoff (workflow step 4)
+
+For scopes with new/changed UI, promote the **exact approved complete gallery** and assets only to the reviewed destination. For a new global MVP use `<DOCS_ROOT>/ux/mockups/`; otherwise follow the existing or reviewed scope-specific location from workflow step 2. Before replacement compare the preview with the baseline inventory: every retained screen, anchor, navigation link and local asset must still resolve. Final docs link to canonical HTML. Keep the original gallery when preserving a historical baseline.
+
+Use the [artifact policy](../SKILL.md) and the [visual-quality reference](visual-quality.md) where applicable to create or update applicable files at their canonical locations:
+
+```text
+<DOCS_ROOT>/
+└── ux/                              # or existing versions/<baseline>/ux/, reused in place
+    ├── DESIGN-GUIDELINES.md          # shared approved visual/interaction conventions
+    ├── DESIGN-TOKENS.json            # shared machine-readable visual values
+    ├── UX-SUMMARY.md                 # concise French human-facing synthesis
+    ├── UX-CONTRACT.json              # full structured planning handoff
+    └── mockups/
+        ├── index.html                # approved gallery, if this scope changes UI
+        └── ...                       # local CSS, JS, assets
+```
+
+The tree illustrates a new MVP; do not duplicate shared design files per scope. Preserve or explicitly review historical design-system changes under the shared conventions. Promote design files that match the approved gallery; link to them from the UX summary. A previously approved shared system is reused for unchanged UI. Do not add fields to the UX contract that its current schema does not allow.
+
+Put approved observable behavior and FEAT/FLOW/SCREEN/ACT traceability in the JSON contract. Use this reference for coverage records, delivery fields, schema and compatibility. For applicable UI, retain the approved verification references in the existing artifacts as described in the visual-quality reference; the no-UI path requires no visual verification artifacts. Reuse unchanged approved UX without reopening its approval merely to add this guidance.
+
+Do not generate an issue per screen or invent technical solutions. Later architecture and planning combine the functional scope, this JSON contract, the approved HTML, the shared visual system and architecture decisions; the planning skill proposes vertical, testable work items and requests user approval before GitHub Issues publication.
