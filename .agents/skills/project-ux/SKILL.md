@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # MVP UX/UI and progressive delivery
 
-This is a **user-started workflow**, not a production implementation agent. Run after the MVP or requested functional change is approved with `project-scoping`. Preserve a coherent UX for the **whole MVP**, with progressive delivery subsets when already approved. Talk **in French** and follow `AGENTS.md`. Read `references/document-formats.md`, `references/visual-quality.md` and [shared versioning conventions](../project-scoping/references/versioning.md) before writing; the shared reference owns path, backlog, progress and re-entry rules.
+This is a **user-started workflow**, not a production implementation agent. Run after the MVP or requested functional change is approved with `project-scoping`. Preserve a coherent UX for the **whole MVP**, with progressive delivery subsets when already approved. Talk **in French** and follow `AGENTS.md`. Read [shared versioning conventions](../project-scoping/references/versioning.md) before writing; they own path, backlog, progress and re-entry rules. Load the named references when their step applies, not the entire reference library. Read [document formats](references/document-formats.md) before canonical writes. Read [visual quality](references/visual-quality.md) for new/changed UI before design; for an entirely no-UI scope do not load visual-design guidance. On resume, inspect actual state and approvals first, then reopen only affected steps and their references. Retain all mandatory gates.
 
 **UX artifact policy:** For scopes with UI, the user reviews **interactive HTML mockups**. Produce these complementary outputs:
 
@@ -39,15 +39,7 @@ In scope: journeys, navigation, screen responsibilities, content and visual hier
 
 ### Functional refinements discovered during UX
 
-UX review often reveals a legitimate feature change. **Do not treat the earlier scope as frozen against a new, explicit user decision.** When the user requests a new or changed behavior:
-
-1. Identify affected FEAT, module, canonical MVP/change scope and living indexes. Explain the functional change and scope; clarify only unresolved ambiguity. **Obtain explicit functional approval before recording a change as approved.** Visual approval alone does not approve novel functional behavior.
-2. For an **approved refinement to undelivered behavior**, update the affected canonical requirements/acceptance, module, MVP/change scope and relevant indexes **in place**. Keep existing historical headings and stable FEAT IDs; do not invent version sections or release assignments. Only create a FEAT for a separate concept.
-3. Integrate the approved behavior into the ordinary canonical sections. Fold any redundant appendix for this same refinement into those sections and remove its duplicate paragraph/link; removing an underlying source file or affecting other references requires reviewed cleanup approval. Explain provenance in the conversation and scoped diff. Preserve the original approved `SCOPING-SUMMARY.md` unless a correction is explicitly approved.
-4. Apply shared preservation rules to delivered behavior and slices. Escalate broad unresolved functional scope to `project-scoping`.
-5. Update the UX gallery, `UX-CONTRACT.json` and `UX-SUMMARY.md` to match the now-approved functional scope. Reconfirm affected visuals when their design changes. Do not mark a proposal approved until its functional decision and visual review (if applicable) are explicit.
-
-These edits are **regular canonical documentation changes**. The final documents should describe the **current accepted behavior**, not the process by which it was discovered. Do not leave contradictory old text elsewhere in the feature or module.
+When the user requests changed functional behavior, apply [the canonical refinement procedure](references/document-formats.md#functional-refinements-discovered-during-ux) before locking the UX choice. Obtain separate explicit functional approval; visual approval alone never approves new behavior. Preserve stable IDs and delivered history; route broad unresolved changes to project-scoping.
 
 ## Workflow
 
@@ -63,23 +55,9 @@ Ask only questions needed for journeys, information architecture, interaction or
 
 ### 2. Choose a direction, build and critique interactive mockups
 
-Follow [visual quality and anti-AI-slop guidance](references/visual-quality.md).
+For new/changed UI, follow [visual quality and gallery procedure](references/visual-quality.md#8-build-and-review-the-gallery-workflow-step-2), including sections 1–7 as applicable. New visual identity or explicit redesign requires approval of a direction before high-fidelity work; reuse an already approved direction when applicable. Intentional global design-system changes require approval before affecting approved surfaces.
 
-- **New project / explicit redesign:** explore 2–3 genuinely different, product-appropriate artistic directions with comparable visual samples and short rationales (e.g. an offline HTML direction board in scratch). Ask the user to approve a direction or specify changes; stop before building the full high-fidelity gallery. Skip this gate only when a sufficiently specific direction has already been explicitly approved for the scope. Do not force a moodboard or a refonte on an established project.
-- **Existing project:** reuse the approved visual system, adapt only the impacted patterns, and ask for approval before any intentional global design-system change that affects already approved surfaces.
-- Establish or extend the lightweight visual system in scratch with `design-system-management`. Use semantic tokens and the actual CSS; plan responsive behavior for target devices and accessibility from the beginning.
-
-Build a **real, offline-capable HTML/CSS/JavaScript gallery** under the same scratch scope's `preview/`. Use stable `id="SCREEN-001"` containers and `href="#SCREEN-001"` navigation, meaningful in-memory clicks/forms/states and French copy. Apply `frontend-design` and the relevant Impeccable new-work guidance before editing. Images and inspiration boards may support design exploration but cannot replace the functional HTML gallery.
-
-- **First design:** create the approved scope's screens and journeys.
-- **Modification:** inventory the existing gallery, local assets and approved contracts that reference it. Start the preview from a copy of that gallery and its assets; change only approved new/modified behavior. Retain unchanged screen containers, anchors, navigation and assets wherever the same canonical files will be replaced. Reused screens hosted in other approved galleries keep their existing links. Retained context adds no new feature coverage or approval claim.
-- **Historical baseline:** when an existing gallery must remain immutable, prepare a distinct scope-specific UX location in the reviewed manifest, with its contract and new gallery together; retain links to the original gallery for reused screens.
-
-Review actual rendered pages and important states using `design-critique` and Impeccable `critique`/`audit`; attempt deterministic detector scans against the preview and a local rendered URL where appropriate. Correct material findings, retest affected journeys, and keep a concise review record in scratch. Report any unavailable check or degraded review explicitly. No critical accessibility, interaction or design-quality blocker may be silently waived. Do not mistake a clean scan for human approval or real user testing.
-
-Prepare the implementation verification references described in [visual quality guidance, section 7](references/visual-quality.md#7-prepare-the-implementation-verification-handoff) before the visual approval gate. Present any consequential UX expectations with the gallery; do not introduce new approved behavior after that review.
-
-**Done:** the complete resulting gallery works offline, all retained references resolve, the visual review covers affected journeys, and the approved design system is reflected in the preview. Screen removals or asset changes affecting an approved reference require an explicit reviewed decision.
+Build the real offline-capable HTML/CSS/JavaScript gallery in scratch with stable SCREEN anchors, functional interactions, French copy and the approved visual system. Preserve existing screens, assets and historical galleries as required. Review actual rendered states using the applicable design skills and detector; resolve material blockers, report unavailable checks and prepare implementation verification references before step 3. Complete the reference's gallery checks; do not remove approved references without explicit reviewed decision.
 
 ### 3. Show the real HTML and explicitly request visual approval — STOP
 
@@ -97,27 +75,7 @@ Use the actual accessible path or URL, never the placeholder. Ask the user to ap
 
 ### 4. Promote approved visuals and write the handoff
 
-For scopes with new/changed UI, promote the **exact approved complete gallery** and assets only to the reviewed destination. For a new global MVP use `<DOCS_ROOT>/ux/mockups/`; otherwise follow the existing or reviewed scope-specific location from step 2. Before replacement compare the preview with the baseline inventory: every retained screen, anchor, navigation link and local asset must still resolve. Final docs link to canonical HTML. Keep the original gallery when preserving a historical baseline.
-
-Use the artifact policy above, [document formats](references/document-formats.md) and the visual-quality reference to create or update applicable files at their canonical locations:
-
-```text
-<DOCS_ROOT>/
-└── ux/                              # or existing versions/<baseline>/ux/, reused in place
-    ├── DESIGN-GUIDELINES.md          # shared approved visual/interaction conventions
-    ├── DESIGN-TOKENS.json            # shared machine-readable visual values
-    ├── UX-SUMMARY.md                 # concise French human-facing synthesis
-    ├── UX-CONTRACT.json              # full structured planning handoff
-    └── mockups/
-        ├── index.html                # approved gallery, if this scope changes UI
-        └── ...                       # local CSS, JS, assets
-```
-
-The tree illustrates a new MVP; do not duplicate shared design files per scope. Preserve or explicitly review historical design-system changes under the shared conventions. Promote design files that match the approved gallery; link to them from the UX summary. A previously approved shared system is reused for unchanged UI. Do not add fields to the UX contract that its current schema does not allow.
-
-Put approved observable behavior and FEAT/FLOW/SCREEN/ACT traceability in the JSON contract. Use `references/document-formats.md` for coverage records, delivery fields, schema and compatibility. For applicable UI, retain the approved verification references in the existing artifacts as described in the visual-quality reference; the no-UI path requires no visual verification artifacts. Reuse unchanged approved UX without reopening its approval merely to add this guidance.
-
-Do not generate an issue per screen or invent technical solutions. Later architecture and planning combine the functional scope, this JSON contract, the approved HTML, the shared visual system and architecture decisions; the planning skill proposes vertical, testable work items and requests user approval before GitHub Issues publication.
+Only after step 3 approval (or the approved no-UI/unchanged-UI path), apply [promotion and handoff](references/document-formats.md#promotion-and-handoff-workflow-step-4). Promote the exact approved gallery and assets, preserving retained links and historical baselines. Reuse shared design files; for no-UI, write only applicable summary/contract and approved justifications. Create or update the French summary and schema-compatible contract with approved observable behavior and stable traceability. Do not invent implementation design or tickets.
 
 ### 5. Validate, report and hand off
 
