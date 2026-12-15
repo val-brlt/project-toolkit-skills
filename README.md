@@ -131,11 +131,10 @@ The distributed toolkit combines its own workflows with pinned upstream skills c
 | [Magnus919 Agent Skills](https://github.com/magnus919/agent-skills) | Architecture and engineering specialties |
 | [Anthropic Skills](https://github.com/anthropics/skills) | Frontend design |
 | [Anthropic Knowledge Work Plugins](https://github.com/anthropics/knowledge-work-plugins) | Design critique and design-system management |
-| [GitHub Awesome Copilot](https://github.com/github/awesome-copilot) | README authoring |
 | [Impeccable](https://github.com/pbakaus/impeccable) | Visual quality and design refinement |
 | [Superpowers](https://github.com/obra/superpowers) | Systematic debugging and verification before completion |
 
-See [`skills-lock.json`](skills-lock.json) for the exact upstream paths, commits, and content hashes. All direct workflow dependencies are included; some imported skills refer to additional upstream specialties for separate tasks.
+See [`skills-lock.json`](skills-lock.json) for the exact upstream paths, commits, and content hashes. The lock includes 30 external skills: workflow dependencies and selected architecture specialties reached through those dependencies. Load applicable guidance only; some imported skills refer to further upstream specialties that are not bundled. Standalone README authoring and skill-authoring utilities are outside the bundled application workflows and can be installed separately when needed.
 
 ## Updating and configuration
 
